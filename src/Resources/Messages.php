@@ -43,6 +43,8 @@ final class Messages extends BaseResource
 
     public readonly Messages\TelegramLinks $telegramLinks;
 
+    public readonly Messages\Senders $senders;
+
     public function __construct(Requester $requester)
     {
         parent::__construct($requester);
@@ -54,6 +56,7 @@ final class Messages extends BaseResource
         $this->configurations = new Messages\Configurations($requester);
         $this->feedback = new Messages\Feedback($requester);
         $this->telegramLinks = new Messages\TelegramLinks($requester);
+        $this->senders = new Messages\Senders($requester);
     }
 
     /**
