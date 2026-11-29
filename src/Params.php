@@ -1643,6 +1643,7 @@ namespace Didit;
  *     correlation_id?: string,
  *     options?: MessagesSendParamsOptions,
  *     configuration_id?: string,
+ *     from?: string,
  * }|array{
  *     to: string,
  *     to_email?: string,
@@ -1656,6 +1657,7 @@ namespace Didit;
  *     correlation_id?: string,
  *     options?: MessagesSendParamsOptions,
  *     configuration_id?: string,
+ *     from?: string,
  * }
  * @phpstan-type MessagesSendParamsOptions array{
  *     append_opt_out_line?: bool,
