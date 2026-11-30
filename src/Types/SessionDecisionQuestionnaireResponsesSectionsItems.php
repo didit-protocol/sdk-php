@@ -20,6 +20,12 @@ final class SessionDecisionQuestionnaireResponsesSectionsItems extends BaseModel
     /** Stable node identifier of this form element within the questionnaire graph. */
     public readonly ?string $value;
 
+    /**
+     * Key this answer is reported under. It equals `value` unless the question declares its own key, so
+     * questions that sit on branches one session cannot both take can report the same field.
+     */
+    public readonly ?string $fieldKey;
+
     /** Type of the questionnaire element. */
     public readonly ?string $elementType;
 
@@ -70,6 +76,7 @@ final class SessionDecisionQuestionnaireResponsesSectionsItems extends BaseModel
         parent::__construct($data);
         $this->uuid = Hydrate::string($data['uuid'] ?? null);
         $this->value = Hydrate::string($data['value'] ?? null);
+        $this->fieldKey = Hydrate::string($data['field_key'] ?? null);
         $this->elementType = Hydrate::string($data['element_type'] ?? null);
         $this->isRequired = Hydrate::bool($data['is_required'] ?? null);
         $this->title = Hydrate::string($data['title'] ?? null);

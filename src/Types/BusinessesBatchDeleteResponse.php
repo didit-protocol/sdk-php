@@ -14,8 +14,17 @@ use Didit\Core\Hydrate;
  */
 final class BusinessesBatchDeleteResponse extends BaseModel
 {
-    /** Number of businesses deleted (excludes vendor_data values that didn't match anything). */
+    /** Number of companies deleted (excludes values that didn't match anything). */
     public readonly ?int $deleted;
+
+    /**
+     * Verification sessions deleted with the companies: their KYB sessions and the verifications those
+     * sessions created for key people and corporate owners.
+     */
+    public readonly ?int $deletedVerifications;
+
+    /** Transactions deleted with the companies: those no other person or company took part in. */
+    public readonly ?int $deletedTransactions;
 
     /**
      * @param array<string, mixed> $data the decoded JSON object
@@ -24,5 +33,7 @@ final class BusinessesBatchDeleteResponse extends BaseModel
     {
         parent::__construct($data);
         $this->deleted = Hydrate::int($data['deleted'] ?? null);
+        $this->deletedVerifications = Hydrate::int($data['deleted_verifications'] ?? null);
+        $this->deletedTransactions = Hydrate::int($data['deleted_transactions'] ?? null);
     }
 }

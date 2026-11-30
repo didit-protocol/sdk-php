@@ -146,8 +146,12 @@ final class Businesses extends BaseResource
     /**
      * Batch delete businesses.
      *
-     * **Permanently delete** businesses, this cannot be undone. For blocking prefer [Update Business
-     * Status](#patch-/v3/businesses/-vendor_data-/update-status/) with `BLOCKED`.
+     * **Permanently delete** businesses (companies) and everything about them, this cannot be undone. Each
+     * company is deleted with its Business Verification (KYB) sessions, the verifications those sessions
+     * created, the transactions only that company took part in, the cases only about it, the list entries
+     * about it (blocklists included) and its documents and files. A transaction shared with another person
+     * or company stays, with this company erased from it. This endpoint deletes companies, not sessions:
+     * to delete a KYB session and keep its company, use [Delete Session](/sessions-api/delete-session).
      *
      * `POST /v3/businesses/delete/`
      *
