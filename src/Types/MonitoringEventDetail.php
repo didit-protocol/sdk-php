@@ -181,6 +181,18 @@ final class MonitoringEventDetail extends BaseModel
     /** `session.sequence` sent with the event. */
     public readonly ?int $sessionSequence;
 
+    /**
+     * `session.page_url` sent with the event: the page the visitor was on. `null` when the event carried
+     * none.
+     */
+    public readonly ?string $sessionPageUrl;
+
+    /**
+     * `session.referrer` sent with the event: where the visitor came to that page from. `null` when the
+     * event carried none.
+     */
+    public readonly ?string $sessionReferrer;
+
     /** Promoted from `payload.table_id`. */
     public readonly ?string $tableId;
 
@@ -297,6 +309,8 @@ final class MonitoringEventDetail extends BaseModel
         $this->deviceContext = Hydrate::assoc($data['device_context'] ?? null);
         $this->fieldSources = Hydrate::map($data['field_sources'] ?? null, Hydrate::string(...));
         $this->sessionSequence = Hydrate::int($data['session_sequence'] ?? null);
+        $this->sessionPageUrl = Hydrate::string($data['session_page_url'] ?? null);
+        $this->sessionReferrer = Hydrate::string($data['session_referrer'] ?? null);
         $this->tableId = Hydrate::string($data['table_id'] ?? null);
         $this->handId = Hydrate::string($data['hand_id'] ?? null);
         $this->matchId = Hydrate::string($data['match_id'] ?? null);
