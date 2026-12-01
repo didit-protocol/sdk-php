@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.50.0](https://github.com/didit-protocol/sdk-php/compare/v2.49.0...v2.50.0) (2026-12-01)
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-01 ([e4a8f12](https://github.com/didit-protocol/sdk-php/commit/e4a8f12274597818b2d52387879bed4fa7ecfc26))
+
 ## [2.49.0](https://github.com/didit-protocol/sdk-php/compare/v2.48.0...v2.49.0) (2026-11-30)
 
 
