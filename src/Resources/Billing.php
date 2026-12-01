@@ -8,6 +8,7 @@ namespace Didit\Resources;
 
 use Didit\Core\BaseResource;
 use Didit\Core\Operation;
+use Didit\Core\Requester;
 use Didit\Exception\DiditException;
 use Didit\Params;
 use Didit\RequestOptions;
@@ -20,6 +21,14 @@ use Didit\Types;
  */
 final class Billing extends BaseResource
 {
+    public readonly Billing\TopUpInvoices $topUpInvoices;
+
+    public function __construct(Requester $requester)
+    {
+        parent::__construct($requester);
+        $this->topUpInvoices = new Billing\TopUpInvoices($requester);
+    }
+
     /**
      * Get credit balance.
      *

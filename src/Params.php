@@ -253,6 +253,10 @@ namespace Didit;
  *     limit?: int,
  *     page_token?: string,
  * }
+ * @phpstan-type BillingTopUpInvoicesCreateParams array{
+ *     amount_in_dollars: float|int,
+ *     po_number?: string,
+ * }
  * @phpstan-type BillingTopUpParams array{
  *     amount_in_dollars: float|int,
  *     success_url?: string,
