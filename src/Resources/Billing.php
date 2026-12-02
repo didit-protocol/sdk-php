@@ -54,7 +54,7 @@ final class Billing extends BaseResource
      *
      * Add credits to the organization's balance (**\$50 to \$20,000** per top-up). Top-ups are available
      * on the Free, Growth and Scale plans, added at face value with no discount or bonus, and last 12
-     * months; Enterprise annual contracts cannot top up.
+     * months; Enterprise annual contracts cannot top up unless the contract includes top-ups.
      *
      * `POST /v3/billing/top-up/`
      *
