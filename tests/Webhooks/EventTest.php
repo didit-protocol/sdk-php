@@ -34,6 +34,7 @@ use Didit\Webhooks\Events\TravelRuleStatusUpdatedEvent;
 use Didit\Webhooks\Events\UnknownEvent;
 use Didit\Webhooks\Events\UserDataUpdatedEvent;
 use Didit\Webhooks\Events\UserStatusUpdatedEvent;
+use Didit\Webhooks\Events\WalletAlertTriggeredEvent;
 use Didit\Webhooks\Events\WorkflowComplianceChangedEvent;
 use Didit\Webhooks\EventType;
 use Didit\Webhooks\Webhook;
@@ -66,6 +67,7 @@ final class EventTest extends TestCase
             'transaction.created' => [EventType::TRANSACTION_CREATED, TransactionCreatedEvent::class],
             'transaction.status.updated' => [EventType::TRANSACTION_STATUS_UPDATED, TransactionStatusUpdatedEvent::class],
             'travel_rule.status.updated' => [EventType::TRAVEL_RULE_STATUS_UPDATED, TravelRuleStatusUpdatedEvent::class],
+            'wallet.alert.triggered' => [EventType::WALLET_ALERT_TRIGGERED, WalletAlertTriggeredEvent::class],
             'workflow.compliance_changed' => [EventType::WORKFLOW_COMPLIANCE_CHANGED, WorkflowComplianceChangedEvent::class],
             'kyb.registry_search.resolved' => [EventType::KYB_REGISTRY_SEARCH_RESOLVED, KybRegistrySearchResolvedEvent::class],
             'bank.link.completed' => [EventType::BANK_LINK_COMPLETED, BankLinkCompletedEvent::class],
@@ -271,6 +273,72 @@ final class EventTest extends TestCase
         self::assertSame('COMPLETED', $event->travelRuleStatus);
         self::assertSame('TRP', $event->rail);
         self::assertSame('inbound', $event->direction);
+    }
+
+    public function testWalletAlertEvent(): void
+    {
+        $fields = [
+            'alert_id' => 'aaaaaaaa-0000-4000-8000-000000000001',
+            'alert_event' => 'opened',
+            'alert_status' => 'OPEN',
+            'alert_code' => 'SANCTIONS_EXPOSURE',
+            'alert_title' => 'Sanctions exposure',
+            'risk_score' => 92,
+            'severity' => 'CRITICAL',
+            'sanctions_hit' => true,
+            'triggered_at' => '2026-12-03T09:00:00.123456+00:00',
+            'screened_address_id' => 'bbbbbbbb-0000-4000-8000-000000000001',
+            'wallet_address' => '0x1111111111111111111111111111111111111111',
+            'blockchain' => 'BASE',
+            'dominant_risk_category' => 'sanctions',
+            'ongoing_monitoring' => true,
+            'screening_source' => 'TRANSACTION',
+            'transaction_id' => 'cccccccc-0000-4000-8000-000000000001',
+        ];
+        $event = Event::fromPayload(self::ENVELOPE + ['webhook_type' => 'wallet.alert.triggered'] + $fields);
+
+        self::assertInstanceOf(WalletAlertTriggeredEvent::class, $event);
+        self::assertSame('aaaaaaaa-0000-4000-8000-000000000001', $event->alertId);
+        self::assertSame('opened', $event->alertEvent);
+        self::assertSame('OPEN', $event->alertStatus);
+        self::assertSame('SANCTIONS_EXPOSURE', $event->alertCode);
+        self::assertSame('Sanctions exposure', $event->alertTitle);
+        self::assertSame(92, $event->riskScore);
+        self::assertSame('CRITICAL', $event->severity);
+        self::assertTrue($event->sanctionsHit);
+        self::assertSame('2026-12-03T09:00:00.123456+00:00', $event->triggeredAt?->format('Y-m-d\TH:i:s.uP'));
+        self::assertSame('bbbbbbbb-0000-4000-8000-000000000001', $event->screenedAddressId);
+        self::assertSame('0x1111111111111111111111111111111111111111', $event->walletAddress);
+        self::assertSame('BASE', $event->blockchain);
+        self::assertSame('sanctions', $event->dominantRiskCategory);
+        self::assertTrue($event->ongoingMonitoring);
+        self::assertSame('TRANSACTION', $event->screeningSource);
+        self::assertSame('cccccccc-0000-4000-8000-000000000001', $event->transactionId);
+    }
+
+    public function testWalletAlertEventKeepsNullFieldsAndFutureValues(): void
+    {
+        $event = Event::fromPayload(self::ENVELOPE + [
+            'webhook_type' => 'wallet.alert.triggered',
+            'alert_event' => 'some_future_event',
+            'alert_status' => 'SOME_FUTURE_STATUS',
+            'alert_code' => 'SOME_FUTURE_CODE',
+            'severity' => 'SOME_FUTURE_SEVERITY',
+            'screening_source' => 'SOME_FUTURE_SOURCE',
+            'triggered_at' => null,
+            'dominant_risk_category' => null,
+            'transaction_id' => null,
+        ]);
+
+        self::assertInstanceOf(WalletAlertTriggeredEvent::class, $event);
+        self::assertSame('some_future_event', $event->alertEvent);
+        self::assertSame('SOME_FUTURE_STATUS', $event->alertStatus);
+        self::assertSame('SOME_FUTURE_CODE', $event->alertCode);
+        self::assertSame('SOME_FUTURE_SEVERITY', $event->severity);
+        self::assertSame('SOME_FUTURE_SOURCE', $event->screeningSource);
+        self::assertNull($event->triggeredAt);
+        self::assertNull($event->dominantRiskCategory);
+        self::assertNull($event->transactionId);
     }
 
     public function testKybRegistrySearchResolvedEventNamesItsTypeInEventType(): void

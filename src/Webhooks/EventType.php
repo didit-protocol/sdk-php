@@ -41,6 +41,9 @@ final class EventType
     /** The Travel Rule status of a transaction changed. */
     public const TRAVEL_RULE_STATUS_UPDATED = 'travel_rule.status.updated';
 
+    /** A screened wallet's alert opened, reopened or got worse. */
+    public const WALLET_ALERT_TRIGGERED = 'wallet.alert.triggered';
+
     /** The compliance state of a workflow changed. */
     public const WORKFLOW_COMPLIANCE_CHANGED = 'workflow.compliance_changed';
 
