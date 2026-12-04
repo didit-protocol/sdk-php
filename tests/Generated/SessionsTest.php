@@ -265,7 +265,7 @@ final class SessionsTest extends GeneratedTestCase
 
     public function testShare(): void
     {
-        $this->queueJson(200, '{"share_token":"sample-jwt","for_application_id":"a5f3bca2-46e2-411e-90ef-a580900a57ee","session_kind":"user"}');
+        $this->queueJson(200, '{"share_token":"sample-share-token","for_application_id":"a5f3bca2-46e2-411e-90ef-a580900a57ee","session_kind":"user"}');
 
         $result = $this->client->sessions->share('sessionId-1', [
             'for_application_id' => '3f2c8a7e-5b1d-4c9a-8e6f-2a1b3c4d5e6f',
@@ -281,8 +281,8 @@ final class SessionsTest extends GeneratedTestCase
         self::assertSame('application/json', $request->getHeaderLine('Content-Type'));
         self::assertSame('{"for_application_id":"3f2c8a7e-5b1d-4c9a-8e6f-2a1b3c4d5e6f","ttl_in_seconds":1}', $this->canonicalBody($request));
         self::assertSame(200, $result->rawResponse()?->status);
-        self::assertSame($this->decoded('{"share_token":"sample-jwt","for_application_id":"a5f3bca2-46e2-411e-90ef-a580900a57ee","session_kind":"user"}'), $result->toArray());
-        self::assertSame('sample-jwt', $result->shareToken);
+        self::assertSame($this->decoded('{"share_token":"sample-share-token","for_application_id":"a5f3bca2-46e2-411e-90ef-a580900a57ee","session_kind":"user"}'), $result->toArray());
+        self::assertSame('sample-share-token', $result->shareToken);
     }
 
     public function testImportShared(): void
