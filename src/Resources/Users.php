@@ -195,11 +195,12 @@ final class Users extends BaseResource
     /**
      * Batch delete users.
      *
-     * **Permanently delete** users: the user records are removed permanently. For everyday blocking prefer
-     * [Update User Status](#patch-/v3/users/-vendor_data-/update-status/) with `BLOCKED`. Select users
-     * with `vendor_data_list`, with `didit_internal_id_list`, or with both at once; or pass `delete_all:
-     * true`. This endpoint never narrows `delete_all` with filters. The Console's People filters are
-     * refused with a `400` (see the `400` response), so a narrowed intent does not turn into a full wipe.
+     * **Permanently delete** users (people) and their associated records. Deletion is irreversible. Each
+     * user is deleted with their verification sessions (with every image, video, document and face in
+     * them), the transactions only they took part in, the cases only about them, the list entries about
+     * them (blocklists included), their wallet addresses, events, notes, tags, documents and files. A
+     * transaction shared with another person or company stays, with this user erased from it. To delete a
+     * verification and keep the user, use [Delete Session](/sessions-api/delete-session).
      *
      * `POST /v3/users/delete/`
      *

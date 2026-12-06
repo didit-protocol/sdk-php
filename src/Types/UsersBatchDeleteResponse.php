@@ -14,8 +14,22 @@ use Didit\Core\Hydrate;
  */
 final class UsersBatchDeleteResponse extends BaseModel
 {
-    /** Number of users deleted (excludes vendor_data values that didn't match anything). */
+    /** Number of users deleted (excludes values that didn't match anything). */
     public readonly ?int $deleted;
+
+    /** Verification sessions deleted with the users. */
+    public readonly ?int $deletedVerifications;
+
+    /** Transactions deleted with the users: those no other person or company took part in. */
+    public readonly ?int $deletedTransactions;
+
+    /**
+     * Face templates kept because the request set `retain_face_embeddings: true`, image-free and with no
+     * photo, each with the time it is deleted. An empty array for a default deletion request.
+     *
+     * @var list<UsersBatchDeleteResponseRetainedFaceTemplates>|null
+     */
+    public readonly ?array $retainedFaceTemplates;
 
     /**
      * @param array<string, mixed> $data the decoded JSON object
@@ -24,5 +38,8 @@ final class UsersBatchDeleteResponse extends BaseModel
     {
         parent::__construct($data);
         $this->deleted = Hydrate::int($data['deleted'] ?? null);
+        $this->deletedVerifications = Hydrate::int($data['deleted_verifications'] ?? null);
+        $this->deletedTransactions = Hydrate::int($data['deleted_transactions'] ?? null);
+        $this->retainedFaceTemplates = Hydrate::list($data['retained_face_templates'] ?? null, static fn (mixed $v) => Hydrate::model($v, UsersBatchDeleteResponseRetainedFaceTemplates::class));
     }
 }
