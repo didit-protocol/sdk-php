@@ -369,6 +369,33 @@ final class Bank extends BaseResource
     }
 
     /**
+     * Create a manage link.
+     *
+     * On your server, verify that the connection belongs to the signed-in user before you request a manage
+     * link. Open the single-use URL immediately. It bypasses identity proof and expires in 15 minutes.
+     * Never email or log it. Retrying the same operation with the same `Idempotency-Key` and the same
+     * credential within 24 hours returns the original URL. The replay does not survive deleting the
+     * connection: that retry answers `409 idempotency_key_forgotten`. Use a new key to issue a fresh link
+     * after use or expiry.
+     *
+     * `POST /v3/bank/connections/{id}/manage-link/`
+     *
+     * @param string $id the connection id
+     *
+     * @throws DiditException
+     * @throws \InvalidArgumentException when a path parameter is empty, "." or "..", or a parameter value cannot be encoded
+     */
+    public function createManageLink(string $id, ?RequestOptions $options = null): Types\BankManageLink
+    {
+        $response = $this->requester->request(new Operation(
+            method: 'POST',
+            path: '/v3/bank/connections/{id}/manage-link/',
+        ), ['id' => $id], [], $options);
+
+        return Types\BankManageLink::fromResponse($response);
+    }
+
+    /**
      * Simulate a bank connection event (sandbox).
      *
      * Moves a sandbox connection through time without waiting: new transactions, a pending row that posts,
