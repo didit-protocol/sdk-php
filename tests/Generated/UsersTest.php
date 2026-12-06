@@ -159,7 +159,7 @@ final class UsersTest extends GeneratedTestCase
 
     public function testBatchDelete(): void
     {
-        $this->queueJson(200, '{"deleted":2}');
+        $this->queueJson(200, '{"deleted":2,"deleted_verifications":3,"deleted_transactions":5,"retained_face_templates":[]}');
 
         $result = $this->client->users->batchDelete([
             'vendor_data_list' => [
@@ -182,7 +182,7 @@ final class UsersTest extends GeneratedTestCase
         self::assertSame('application/json', $request->getHeaderLine('Content-Type'));
         self::assertSame('{"vendor_data_list":["vendor_data_list-value"],"didit_internal_id_list":["3f2c8a7e-5b1d-4c9a-8e6f-2a1b3c4d5e6f"],"delete_all":true,"retain_face_embeddings":true,"face_retention_days":1}', $this->canonicalBody($request));
         self::assertSame(200, $result->rawResponse()?->status);
-        self::assertSame($this->decoded('{"deleted":2}'), $result->toArray());
+        self::assertSame($this->decoded('{"deleted":2,"deleted_verifications":3,"deleted_transactions":5,"retained_face_templates":[]}'), $result->toArray());
         self::assertSame(2, $result->deleted);
     }
 
