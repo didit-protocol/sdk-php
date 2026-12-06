@@ -288,7 +288,7 @@ final class SessionDecision extends BaseModel
     public readonly ?array $geolocationAttempts;
 
     /**
-     * **Array of Database Validation reports**, always a JSON array, never a singular
+     * **Array of Database Validation reports** - always a JSON array, never a singular
      * `database_validation` object. `null` until at least one DB validation step has produced data. Each
      * item is the full report, including `node_id`, feature-level `status`, `screened_data`, the
      * per-service `validations[]` (each with its registry `source_data`), and `warnings[]`. The
