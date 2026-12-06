@@ -77,6 +77,14 @@ final class NetworkDetailResponse extends BaseModel
     public readonly ?\DateTimeImmutable $lastActivityAt;
 
     /**
+     * When the earliest of the network's accounts first shows in its timeline: the oldest verification
+     * attempt, transaction, sign-in or rule hit of any member. first_activity_at is when the first link
+     * between members was seen, which can be later (for accounts linked by a payout wallet, the first
+     * payout).
+     */
+    public readonly ?\DateTimeImmutable $firstAccountAt;
+
+    /**
      * Aggregate stats for the network (e.g. member totals).
      *
      * @var array<string, mixed>|null
@@ -169,6 +177,7 @@ final class NetworkDetailResponse extends BaseModel
         $this->signalCoverage = Hydrate::assoc($data['signal_coverage'] ?? null);
         $this->firstActivityAt = Hydrate::dateTime($data['first_activity_at'] ?? null);
         $this->lastActivityAt = Hydrate::dateTime($data['last_activity_at'] ?? null);
+        $this->firstAccountAt = Hydrate::dateTime($data['first_account_at'] ?? null);
         $this->stats = Hydrate::assoc($data['stats'] ?? null);
         $this->fraudTags = Hydrate::list($data['fraud_tags'] ?? null, Hydrate::assoc(...));
         $this->riskSignals = Hydrate::assoc($data['risk_signals'] ?? null);
