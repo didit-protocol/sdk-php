@@ -34,9 +34,11 @@ In your own project, install the SDK with `composer require didit-protocol/sdk-p
 | [`webhooks/plain_php.php`](webhooks/plain_php.php) | `DIDIT_WEBHOOK_SECRET=whsec_test_local php -S 127.0.0.1:8080 examples/webhooks/plain_php.php` |
 | [`webhooks/laravel/`](webhooks/laravel/) | A controller and a route for your Laravel application; see its [README](webhooks/laravel/README.md). |
 | [`webhooks/symfony/`](webhooks/symfony/) | A controller for your Symfony application; see its [README](webhooks/symfony/README.md). |
+| [`webhooks/alerts_plain_php.php`](webhooks/alerts_plain_php.php) | Alert webhooks (team alerts): `DIDIT_ALERT_SECRET=whsec_test_local php -S 127.0.0.1:8081 examples/webhooks/alerts_plain_php.php` |
 
 Every receiver verifies the raw request body with `Webhook::verify()` (also available as `$didit->webhooks->verify()`), answers `200` for a valid delivery and `400` or `401` with the `WebhookVerificationException` reason otherwise.
 Didit retries a delivery until it gets a `2xx`, with the same `event_id`, so handle events idempotently.
+The alert receiver uses `AlertWebhook::verify()` instead, and answers `400` to a delivery that fails verification.
 
 To send a signed test delivery to a receiver, sign the body with the receiver's secret:
 
@@ -48,6 +50,16 @@ SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^
 curl -i http://127.0.0.1:8080/ -H 'Content-Type: application/json' -H "X-Signature: $SIG" -H "X-Timestamp: $NOW" --data-binary "$BODY"
 ```
 
+An alert is signed over `X-Timestamp`, a period and the body:
+
+```sh
+SECRET=whsec_test_local
+NOW=$(date +%s)
+BODY='{"alert_id":"alt_0000000000000001","created_at":'$NOW',"data":{"event":"test","label":"Destination","value":"Team alerts"},"organization":{"id":"00000000-0000-4000-8000-000000000001","name":""},"severity":"info","subtitle":"","title":"Test alert from Didit","url":"https://business.didit.me/console/","webhook_type":"alert.test"}'
+SIG=$(printf '%s.%s' "$NOW" "$BODY" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.*= //')
+curl -i http://127.0.0.1:8081/ -H 'Content-Type: application/json' -H "X-Signature-V2: $SIG" -H "X-Timestamp: $NOW" --data-binary "$BODY"
+```
+
 ## Environment variables
 
 | Variable | Used by |
@@ -56,6 +68,7 @@ curl -i http://127.0.0.1:8080/ -H 'Content-Type: application/json' -H "X-Signatu
 | `DIDIT_WORKFLOW_ID` | `quickstart.php`, `kyc_session.php`: the workflow the session runs, from the Didit Console. |
 | `DIDIT_BASE_URL` | Optional: send the requests to another server, such as a local mock. |
 | `DIDIT_WEBHOOK_SECRET` | The webhook receivers; `quickstart.php` defaults to a test secret. |
+| `DIDIT_ALERT_SECRET` | `webhooks/alerts_plain_php.php`: the Alert webhook destination's signing secret. |
 | `DIDIT_SANDBOX_SCENARIO` | Optional, `aml_screening.php` with a sandbox key: `decline_aml_hit` or `review_aml_possible_match`. |
 | `DIDIT_TRAVEL_RULE_TRANSACTION_ID` | Optional, `travel_rule.php`: a transaction uuid whose Travel Rule transfer to print. |
 | `DIDIT_PUBLISHABLE_KEY` or `DIDIT_AUTH_ISSUER` | `authentication.php`: your application's publishable key (`pk_test_...` or `pk_live_...`) or its issuer URL. |
