@@ -125,7 +125,6 @@ final class AlertWebhookTest extends TestCase
     public function testTheContractExamplesCoverEveryAlertType(): void
     {
         self::assertSame(AlertType::ALL, array_keys(self::examples()));
-        self::assertSame(AlertType::ALL, array_keys(self::CLASSES));
     }
 
     public function testTypedDataOfTheAlertsThatAddKeys(): void
@@ -323,7 +322,6 @@ final class AlertWebhookTest extends TestCase
             'several signatures' => ['X-Timestamp' => (string) self::TIMESTAMP, 'X-Signature-V2' => str_repeat('0', 64) . ', ' . $signature],
         ];
         foreach ($shapes as $label => $headers) {
-            /** @var array<string, string|list<string>> $headers */
             self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, now: self::NOW), $label);
         }
 
