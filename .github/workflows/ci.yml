@@ -70,8 +70,6 @@ jobs:
         run: composer update --no-interaction --no-progress --prefer-dist
       - name: PHPStan (level max)
         run: composer analyse -- --no-progress
-      - name: PHP-CS-Fixer
-        run: composer lint
       - name: Syntax of the framework examples (not analysed by PHPStan)
         run: |
           set -euo pipefail
@@ -125,6 +123,8 @@ jobs:
       - uses: ./.github/actions/composer-cache
       - name: Install dependencies
         run: composer update --no-interaction --no-progress --prefer-dist
+      - name: PHP-CS-Fixer
+        run: composer lint
       - name: Tests with coverage of the hand-written core
         run: |
           set -euo pipefail

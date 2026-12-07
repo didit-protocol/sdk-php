@@ -20,7 +20,12 @@ final class WebhookPropertiesTest extends TestCase
             $secret = hash('sha256', 'key-' . $seed, true);
             $now = (\ord($bytes[0]) << 8) + \ord($bytes[1]);
             $window = \ord($bytes[2]);
-            $payload = ['timestamp' => $now, bin2hex($bytes) => ["é水😀\0\n", base64_encode($bytes), null, [$seed]]];
+            // A BMP scalar outside the surrogate range, encoded directly as UTF-8.
+            $codePoint = 0x800 + $now % 0xD000;
+            $unicode = \chr(0xE0 | ($codePoint >> 12))
+                . \chr(0x80 | (($codePoint >> 6) & 0x3F))
+                . \chr(0x80 | ($codePoint & 0x3F));
+            $payload = ['timestamp' => $now, bin2hex($bytes) => [$unicode . "😀\0\n", base64_encode($bytes), null, [$seed]]];
             $raw = json_encode($payload, \JSON_THROW_ON_ERROR | \JSON_UNESCAPED_UNICODE);
             $headers = ['x-signature' => hash_hmac('sha256', $raw, $secret), 'x-timestamp' => (string) $now];
             foreach ([-$window, $window] as $offset) {
