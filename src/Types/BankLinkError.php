@@ -17,8 +17,8 @@ final class BankLinkError extends BaseModel
     /**
      * Why the link failed. A failed link is not an HTTP error: the link reads with `status: failed` and
      * this object. `bank_cancelled` means the person backed out or declined at the bank, and
-     * `bank_unavailable` that the bank could not be reached, did not accept the sign-in, or the connection
-     * could not be completed.
+     * `bank_unavailable` that the bank could not be reached, did not accept the sign-in, did not make its
+     * accounts available in time after sign-in, or the connection could not be completed.
      *
      * Known values: {@see BankLinkErrorCode}.
      */
