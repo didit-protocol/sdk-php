@@ -75,8 +75,8 @@ class ApiStatusException extends DiditException
                 continue;
             }
             $forms[$secret] = true;
-            foreach ([\JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_INVALID_UTF8_SUBSTITUTE, \JSON_UNESCAPED_SLASHES | \JSON_INVALID_UTF8_SUBSTITUTE] as $flags) {
-                $escaped = substr(json_encode($secret, $flags | \JSON_THROW_ON_ERROR), 1, -1);
+            foreach ([0, \JSON_UNESCAPED_SLASHES, \JSON_UNESCAPED_UNICODE, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE] as $flags) {
+                $escaped = substr(json_encode($secret, $flags | \JSON_INVALID_UTF8_SUBSTITUTE | \JSON_THROW_ON_ERROR), 1, -1);
                 if ('' !== $escaped) {
                     $forms[$escaped] = true;
                 }

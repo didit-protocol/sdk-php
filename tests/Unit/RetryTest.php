@@ -292,7 +292,7 @@ final class RetryTest extends TestCase
      */
     public static function neverRetriedStatuses(): iterable
     {
-        foreach ([400, 401, 403, 404, 405, 409, 410, 422, 451] as $status) {
+        foreach (array_diff(range(400, 499), [408, 429]) as $status) {
             yield (string) $status => [$status];
         }
     }
@@ -444,6 +444,19 @@ final class RetryTest extends TestCase
         } finally {
             self::assertCount(1, $this->support->http->requests);
             self::assertSame([], $this->support->sleeps);
+        }
+    }
+
+    public function testBackoffScalesWithinTheMonotonicCeiling(): void
+    {
+        foreach (range(0, 63) as $seed) {
+            $fraction = \ord(hash('sha256', (string) $seed, true)[0]) / 256;
+            $requester = self::requester($fraction);
+            $ceiling = 0.5;
+            for ($attempt = 0; $attempt <= 32; ++$attempt) {
+                self::assertSame($fraction * $ceiling, $requester->backoff($attempt, null));
+                $ceiling = min(8.0, $ceiling + $ceiling);
+            }
         }
     }
 
