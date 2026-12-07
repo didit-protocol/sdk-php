@@ -108,14 +108,9 @@ final class Requester
 
         $this->applyIdempotencyKey($operation->method, $headers, $requestOptions);
 
-        $bodyFactory = null;
-        if ([] !== $operation->bodyTypes || [] !== $body) {
-            $bodyFactory = $this->bodyFactory($operation, $body, $headers);
-        }
-
         $url = $this->baseUrl($operation, $options) . $path . self::queryString($query);
 
-        return $this->send($operation, $url, $path, $headers, $bodyFactory, $options);
+        return $this->send($operation, $url, $path, $headers, [] === $operation->bodyTypes && [] === $body ? null : $body, $options);
     }
 
     /**
@@ -194,12 +189,12 @@ final class Requester
 
     /**
      * @param array<string, string> $operationHeaders
-     * @param (\Closure(): array{string, string})|null $bodyFactory returns [content type, body]
+     * @param array<string, mixed>|null $params body parameters, or null for no request body
      */
-    private function send(Operation $operation, string $url, string $path, array $operationHeaders, ?\Closure $bodyFactory, ClientOptions $options): RawResponse
+    private function send(Operation $operation, string $url, string $path, array $operationHeaders, ?array $params, ClientOptions $options): RawResponse
     {
         $headers = $this->headers($operation, $options, $operationHeaders);
-        $body = null === $bodyFactory ? null : $bodyFactory();
+        $body = null === $params ? null : $this->encodeBody($operation, $params);
         $method = $operation->method;
         $hasKey = isset($headers[self::IDEMPOTENCY_HEADER]);
 
@@ -424,7 +419,7 @@ final class Requester
 
     public static function userAgent(): string
     {
-        return \sprintf('didit-php/%s (PHP %s; %s)', Version::VERSION, \PHP_VERSION, \PHP_OS_FAMILY);
+        return 'didit-php/' . Version::VERSION . ' (PHP ' . \PHP_VERSION . '; ' . \PHP_OS_FAMILY . ')';
     }
 
     /**
@@ -448,11 +443,10 @@ final class Requester
 
     /**
      * @param array<string, mixed> $body
-     * @param array<string, string> $headers
      *
-     * @return \Closure(): array{string, string}
+     * @return array{string, string} content type and encoded bytes
      */
-    private function bodyFactory(Operation $operation, array $body, array $headers): \Closure
+    private function encodeBody(Operation $operation, array $body): array
     {
         $types = $operation->bodyTypes;
         $useMultipart = \in_array('multipart', $types, true)
@@ -460,14 +454,12 @@ final class Requester
 
         $hints = $operation->jsonHints;
         if ($useMultipart) {
-            return static function () use ($body, $hints): array {
-                $boundary = 'didit-' . bin2hex(random_bytes(16));
+            $boundary = 'didit-' . bin2hex(random_bytes(16));
 
-                return ['multipart/form-data; boundary=' . $boundary, Multipart::encode($body, $boundary, $hints)];
-            };
+            return ['multipart/form-data; boundary=' . $boundary, Multipart::encode($body, $boundary, $hints)];
         }
 
-        return static fn (): array => ['application/json', Json::encode($body, ['o', $hints])];
+        return ['application/json', Json::encode($body, ['o', $hints])];
     }
 
     /**
