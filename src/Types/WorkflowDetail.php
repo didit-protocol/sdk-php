@@ -70,7 +70,12 @@ final class WorkflowDetail extends BaseModel
     public readonly ?string $workflowUrl;
 
     /**
-     * Graph structure of the workflow (nodes and edges). `null` for simple workflows.
+     * Graph structure of the workflow (nodes and edges). `null` for simple workflows. Rule conditions in
+     * the graph, and in the workflow's feature status rules, name workflow field paths. Two Proof of
+     * Address PDF forensics paths read the same decision that raises `SUSPECTED_DOCUMENT_MANIPULATION`:
+     * `poa.overlay_manipulation_detected` is `true` when text re-typeset over the PDF is a standing
+     * finding, and `poa.image_anomalies_detected` is `true` when an image pasted into the PDF is a
+     * standing finding corroborated by editing evidence.
      *
      * @var array<string, mixed>|null
      */
