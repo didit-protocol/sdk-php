@@ -271,7 +271,7 @@ try {
 match (true) {
     $alert instanceof Alerts\ServiceDegradedAlert => page($alert->serviceStatus->serviceName, $alert->serviceStatus->status),
     $alert instanceof Alerts\BillingAutorefillFailedAlert => notifyBilling($alert->paused),
-    default => log($alert->webhookType, $alert->title, $alert->url),   // includes Alerts\UnknownAlert
+    default => record($alert->webhookType, $alert->title, $alert->url),   // includes Alerts\UnknownAlert
 };
 ```
 
