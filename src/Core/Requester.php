@@ -419,7 +419,7 @@ final class Requester
 
     public static function userAgent(): string
     {
-        return \sprintf('didit-php/%s (PHP %s; %s)', Version::VERSION, \PHP_VERSION, \PHP_OS_FAMILY);
+        return 'didit-php/' . Version::VERSION . ' (PHP ' . \PHP_VERSION . '; ' . \PHP_OS_FAMILY . ')';
     }
 
     /**

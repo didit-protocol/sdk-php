@@ -467,7 +467,9 @@ final class CanonicalJson
             $separator = ',';
         }
 
-        return $json . '}';
+        $json .= '}';
+
+        return $json;
     }
 
     private static function encodeString(string $value): string

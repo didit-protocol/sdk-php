@@ -77,6 +77,24 @@ jobs:
           set -euo pipefail
           find examples/webhooks/laravel examples/webhooks/symfony -name '*.php' -print0 | xargs -0 -n1 php -l
 
+      - name: Check out the benchmark baseline
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .benchmark-base
+          sparse-checkout: src
+          persist-credentials: false
+      - name: Measure both revisions with the same PHP runtime
+        if: github.event_name == 'pull_request'
+        run: |
+          for revision in .benchmark-base .; do
+            echo "### SDK benchmark ($revision)"
+            echo '| Operation | Median µs/call | Peak extra bytes |'
+            echo '|---|---:|---:|'
+            timeout 120 php .github/scripts/benchmark.php "$revision" || exit $?
+          done >> "$GITHUB_STEP_SUMMARY"
+
   codegen:
     name: Generated code is up to date
     runs-on: ubuntu-latest
