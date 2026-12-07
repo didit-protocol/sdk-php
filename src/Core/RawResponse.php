@@ -42,7 +42,7 @@ final class RawResponse
             }
         }
         $this->headers = $headers;
-        $this->requestId = self::firstHeader($headers, 'x-request-id');
+        $this->requestId = $headers['x-request-id'][0] ?? null;
     }
 
     /**
@@ -50,7 +50,7 @@ final class RawResponse
      */
     public function header(string $name): ?string
     {
-        return self::firstHeader($this->headers, strtolower($name));
+        return $this->headers[strtolower($name)][0] ?? null;
     }
 
     public function reasonPhrase(): string
@@ -95,15 +95,5 @@ final class RawResponse
         }
 
         return $this->parsedBody;
-    }
-
-    /**
-     * @param array<string, list<string>> $headers
-     */
-    private static function firstHeader(array $headers, string $key): ?string
-    {
-        $values = $headers[$key] ?? [];
-
-        return [] === $values ? null : $values[0];
     }
 }

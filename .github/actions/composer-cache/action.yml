@@ -1,0 +1,14 @@
+name: Cache Composer package downloads
+description: Reuse downloaded archives while resolving dependencies for each job.
+runs:
+  using: composite
+  steps:
+    - id: composer
+      shell: bash
+      run: echo "path=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+      with:
+        path: ${{ steps.composer.outputs.path }}
+        key: composer-${{ runner.os }}-${{ hashFiles('composer.json') }}-${{ github.job }}-${{ strategy.job-index }}
+        restore-keys: |
+          composer-${{ runner.os }}-${{ hashFiles('composer.json') }}-

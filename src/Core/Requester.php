@@ -110,7 +110,7 @@ final class Requester
 
         $bodyFactory = null;
         if ([] !== $operation->bodyTypes || [] !== $body) {
-            $bodyFactory = $this->bodyFactory($operation, $body, $headers);
+            $bodyFactory = $this->bodyFactory($operation, $body);
         }
 
         $url = $this->baseUrl($operation, $options) . $path . self::queryString($query);
@@ -448,11 +448,10 @@ final class Requester
 
     /**
      * @param array<string, mixed> $body
-     * @param array<string, string> $headers
      *
      * @return \Closure(): array{string, string}
      */
-    private function bodyFactory(Operation $operation, array $body, array $headers): \Closure
+    private function bodyFactory(Operation $operation, array $body): \Closure
     {
         $types = $operation->bodyTypes;
         $useMultipart = \in_array('multipart', $types, true)

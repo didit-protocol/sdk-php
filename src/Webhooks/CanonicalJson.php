@@ -459,12 +459,15 @@ final class CanonicalJson
     private static function joinMembers(array $members): string
     {
         ksort($members, \SORT_STRING);
-        $parts = [];
+        $json = '{';
+        $separator = '';
         foreach ($members as $key => $member) {
-            $parts[] = self::encodeString((string) $key) . ':' . $member;
+            $json .= $separator . self::encodeString((string) $key) . ':';
+            $json .= $member;
+            $separator = ',';
         }
 
-        return '{' . implode(',', $parts) . '}';
+        return $json . '}';
     }
 
     private static function encodeString(string $value): string

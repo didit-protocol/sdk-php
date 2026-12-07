@@ -21,7 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        php: ['8.1', '8.2', '8.3', '8.4']
+        # The parallel coverage job runs the same Linux PHP 8.4 suite.
+        php: ['8.1', '8.2', '8.3']
         dependencies: [highest]
         include:
           - os: ubuntu-latest
@@ -44,6 +45,7 @@ jobs:
           extensions: json, openssl
           coverage: none
           tools: composer:v2
+      - uses: ./.github/actions/composer-cache
       - name: Install dependencies
         run: composer update --no-interaction --no-progress --prefer-dist ${{ matrix.dependencies == 'lowest' && '--prefer-lowest --prefer-stable' || '' }}
       - name: Unit tests
@@ -61,6 +63,7 @@ jobs:
           tools: composer:v2
       - name: Validate composer.json
         run: composer validate --strict --no-check-lock
+      - uses: ./.github/actions/composer-cache
       - name: Install dependencies
         run: composer update --no-interaction --no-progress --prefer-dist
       - name: PHPStan (level max)
@@ -80,6 +83,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
+      - name: Check contributor guide pointer and size
+        run: |
+          diff -u <(echo "See [AGENTS.md](AGENTS.md).") CLAUDE.md
+          test "$(wc -c < AGENTS.md)" -le 1500
       - name: Generator tests
         run: python3 -m unittest discover -s codegen/tests
       - name: Regenerate and compare
@@ -95,6 +102,7 @@ jobs:
           php-version: '8.4'
           coverage: pcov
           tools: composer:v2
+      - uses: ./.github/actions/composer-cache
       - name: Install dependencies
         run: composer update --no-interaction --no-progress --prefer-dist
       - name: Tests with coverage of the hand-written core
