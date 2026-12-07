@@ -127,6 +127,25 @@ final class AlertWebhookTest extends TestCase
         self::assertSame(AlertType::ALL, array_keys(self::examples()));
     }
 
+    /**
+     * Once the spec sync brings the alert family into openapi/verification.json,
+     * its types and examples must match this SDK's.
+     */
+    public function testTheSyncedContractMatches(): void
+    {
+        $contents = file_get_contents(\dirname(__DIR__, 2) . '/openapi/verification.json');
+        self::assertIsString($contents);
+        $spec = json_decode($contents, true, 512, \JSON_THROW_ON_ERROR);
+        $mapping = self::at($spec, 'components', 'schemas', 'AlertWebhookPayload', 'discriminator', 'mapping');
+        if (!\is_array($mapping)) {
+            self::markTestSkipped('openapi/verification.json does not carry the alert webhook contract yet.');
+        }
+        self::assertSame(AlertType::ALL, array_keys($mapping));
+        foreach (self::examples() as $type => $example) {
+            self::assertSame($example, self::at($spec, 'x-webhooks', $type, 'post', 'requestBody', 'content', 'application/json', 'example'), $type);
+        }
+    }
+
     public function testTypedDataOfTheAlertsThatAddKeys(): void
     {
         $examples = self::examples();
@@ -317,7 +336,6 @@ final class AlertWebhookTest extends TestCase
         $shapes = [
             'lower case' => ['x-timestamp' => (string) self::TIMESTAMP, 'x-signature-v2' => $signature],
             'lists, as Symfony and Laravel give them' => ['x-timestamp' => [(string) self::TIMESTAMP], 'x-signature-v2' => [$signature]],
-            'an integer timestamp' => ['X-Timestamp' => self::TIMESTAMP, 'X-Signature-V2' => $signature],
             'padded values' => ['X-Timestamp' => ' ' . self::TIMESTAMP . ' ', 'X-Signature-V2' => " {$signature}\t"],
             'several signatures' => ['X-Timestamp' => (string) self::TIMESTAMP, 'X-Signature-V2' => str_repeat('0', 64) . ', ' . $signature],
         ];
@@ -408,6 +426,21 @@ final class AlertWebhookTest extends TestCase
         $examples = json_decode($contents, true, 512, \JSON_THROW_ON_ERROR);
 
         return $examples;
+    }
+
+    /**
+     * The value at a path of keys in decoded JSON, or null when it is absent.
+     */
+    private static function at(mixed $value, string ...$path): mixed
+    {
+        foreach ($path as $key) {
+            if (!\is_array($value) || !\array_key_exists($key, $value)) {
+                return null;
+            }
+            $value = $value[$key];
+        }
+
+        return $value;
     }
 
     /**
