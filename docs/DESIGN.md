@@ -216,6 +216,28 @@ Session events add `session_id`, `business_session_id`, `session_kind`, `status`
 Where the spec has a schema for the payload (for example the session decision), reuse the generated type.
 Section 16.3 lists the Bank events. The four `bank.link.*` events carry their fields under `data`. The other Bank events carry theirs next to the envelope fields.
 
+### 9.5 Alert webhooks
+
+Team alerts sent to an Alert webhook destination (`AlertWebhookPayload` and the `alert.*` entries of `x-webhooks` in `openapi-25.json`) have their own payload and signature, so they get their own entry point: `webhooks.verify_alert(raw_body, headers, secret, tolerance = 300)` returns the typed alert or raises `WebhookVerificationError`.
+`webhooks.verify` never accepts an alert, and `verify_alert` never accepts a verification webhook.
+There is no parsed-body variant: the signature covers the raw bytes.
+
+What Didit sends: the body is compact JSON with sorted keys; `X-Timestamp` is unix seconds, new on every attempt; `X-Signature-V2` is the lowercase hex HMAC-SHA256 of `X-Timestamp`, a literal `.` and the raw body bytes, keyed with the UTF-8 bytes of the full secret including its `whsec_` prefix.
+No `X-Signature`, `X-Signature-Simple` or `-Previous` header is sent, and the body has no `timestamp`.
+
+Rules, in order:
+
+1. `X-Timestamp` absent or not 1 to 18 ASCII digits is `missing_timestamp`; `|now - X-Timestamp| > tolerance` is `timestamp_out_of_tolerance`. Both are checked before the signature and before parsing.
+2. No `X-Signature-V2` is `missing_signature`. Otherwise accept when one of its well-formed values (64 lowercase hex characters; comma-separated values allowed) equals, in constant time, the HMAC under one of the secrets; else `invalid_signature`.
+3. Only then parse the body; anything but a JSON object is `invalid_payload`.
+4. `secret` may be one secret or a list; an empty secret or a negative tolerance is a `ConfigurationError`.
+
+Typed alerts: a discriminated union on `webhook_type` with one type per contract schema, `VerificationInReviewAlert`, `BusinessVerificationInReviewAlert`, `TransactionHeldAlert`, `AmlMonitoringHitAlert`, `BillingLowBalanceAlert`, `BillingBankConnectionsEndingAlert`, `BillingAutorefillFailedAlert`, `BillingBackupCardChargedAlert`, `WebhookDeliveryFailingAlert`, `ServiceDegradedAlert`, `ServiceRecoveredAlert`, `TestAlert`, plus an `UnknownAlert` that keeps the raw payload for any other type.
+Fields on every alert: `alert_id`, `webhook_type`, `created_at`, `severity` (`info`, `warning` or `critical`), `organization` (`id`, `name`), `title`, `subtitle`, `data` (`event`, `label`, `value`) and `url`.
+`BillingAutorefillFailedAlert` adds `data.paused`; the two service alerts type `data` as `ServiceStatusAlertData` (`service`, `status`, `incident_id`, `service_name`, `state`, `affected`, `country_name`, `started_at`, `resolved_at`, `duration_minutes`, `title`, `body`).
+Unknown top-level fields and `data` keys stay readable; a missing or mistyped field reads as null and never fails parsing.
+Every SDK tests each published example, a signature computed outside the SDK, changed bytes, a wrong or unprefixed secret, stale and future timestamps checked before the body, and unknown types and `data` keys.
+
 ## 10. Authentication (Didit customer authentication)
 
 Didit Authentication gives each application its own OpenID Connect issuer for the application's end users: hosted sign-in pages, passwords, codes, magic links, passkeys, social and enterprise SSO, MFA, organizations, step-up verification and agent access.
