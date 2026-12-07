@@ -14,6 +14,10 @@ use Psr\Http\Message\ResponseInterface;
 // Use the same dependencies, fixture and harness for both source revisions.
 $loader = require dirname(__DIR__, 2) . '/vendor/autoload.php';
 $loader->setPsr4('Didit\\', $argv[1] . '/src');
+$measured = (new ReflectionClass(Webhook::class))->getFileName();
+if ($measured !== realpath($argv[1] . '/src/Webhooks/Webhook.php')) {
+    throw new RuntimeException('Benchmark autoloaded a different source revision.');
+}
 $fields = [];
 for ($i = 0; $i < 256; ++$i) {
     $fields["field_$i"] = str_repeat('é', 64);
@@ -23,7 +27,7 @@ ksort($fields, SORT_STRING);
 $raw = json_encode($fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 $key = hash('sha256', 'benchmark', true);
 $headers = ['X-Signature-V2' => hash_hmac('sha256', $raw, $key)];
-$response = new Response(200, [], $raw);
+$response = new Response(200, [], " \n" . $raw . "\n");
 $http = new class implements ClientInterface {
     public function sendRequest(RequestInterface $request): ResponseInterface
     {

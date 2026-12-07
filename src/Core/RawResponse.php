@@ -83,7 +83,7 @@ final class RawResponse
         if (!$this->parsed) {
             $this->parsed = true;
             $body = $this->body();
-            if ('' === trim($body)) {
+            if (strspn($body, " \t\n\r\0\x0B") === \strlen($body)) {
                 $this->parsedBody = null;
             } else {
                 try {

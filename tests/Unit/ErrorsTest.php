@@ -104,7 +104,8 @@ final class ErrorsTest extends TestCase
         $key = 'test/' . bin2hex(random_bytes(8));
         $client = $this->support->client(TestClient::options(apiKey: $key));
         $body = json_encode(['detail' => $key, 'extra' => 'text'], \JSON_THROW_ON_ERROR);
-        for ($length = \strlen('{"detail":') + \strlen(json_encode($key, \JSON_THROW_ON_ERROR)); $length < \strlen($body); ++$length) {
+        $firstCut = \strlen('{"detail":') + \strlen(json_encode($key, \JSON_THROW_ON_ERROR));
+        for ($length = $firstCut; $length < \strlen($body); ++$length) {
             $this->support->http->queue(400, substr($body, 0, $length));
             $e = self::statusError(static fn () => $client->sessions->retrieveDecision('abc'));
             self::assertInstanceOf(BadRequestException::class, $e);
