@@ -17,7 +17,10 @@ final class SessionDeletionJobOutcomes extends BaseModel
     /** Sessions deleted together with their face embedding. */
     public readonly ?int $deleted;
 
-    /** Sessions deleted that had no face embedding. */
+    /**
+     * Sessions deleted that had no face embedding, including, when retention was requested for a session
+     * with a linked User, a face that was never indexed (sandbox, or Face Search off).
+     */
     public readonly ?int $none;
 
     /**
@@ -28,7 +31,9 @@ final class SessionDeletionJobOutcomes extends BaseModel
 
     /**
      * Sessions deleted, with their face embedding, because retention was requested but they had no linked
-     * User.
+     * User. This takes precedence even if the session had no indexed face, except for a KYC session that
+     * US state biometric rules cover and whose `biometric_retention.deletes_at` has already passed, which
+     * keeps no template and reports `deleted` or `none`.
      */
     public readonly ?int $ineligibleNoVendorUser;
 
