@@ -23,8 +23,9 @@ final class PhoneVerificationSendResponse extends BaseModel
 
     /**
      * `Success`, OTP sent to a new verification. `Retry`, OTP re-sent for the pending verification created
-     * by a previous send. `Blocked`, the anti-fraud layer refused to send; the verification is immediately
-     * finalized as `Declined` and nothing is billed.
+     * by a previous send. `Blocked`, the send was refused, by the anti-fraud layer or because the number
+     * is on your block list; the verification is immediately finalized as `Declined` and nothing is
+     * billed.
      *
      * Known values: {@see PhoneVerificationSendResponseStatus}.
      */
@@ -39,8 +40,8 @@ final class PhoneVerificationSendResponse extends BaseModel
     public readonly ?string $channel;
 
     /**
-     * Why a send was `Blocked` (e.g., `repeated_attempts`, `suspicious`, `spam`). `null` on `Success` and
-     * `Retry`.
+     * Why a send was `Blocked` (e.g., `repeated_attempts`, `suspicious`, `spam`, `blocked_by_list`).
+     * `null` on `Success` and `Retry`.
      */
     public readonly ?string $reason;
 
