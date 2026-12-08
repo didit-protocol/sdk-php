@@ -490,13 +490,17 @@ final class CanonicalJson
     {
         ksort($members, \SORT_STRING);
         $json = '{';
-        $separator = '';
+        $first = true;
         foreach ($members as $key => $member) {
-            $json .= $separator . self::encodeString((string) $key) . ':';
+            if ($first) {
+                $first = false;
+            } else {
+                $json .= ',';
+            }
+            $json .= self::encodeString((string) $key);
+            $json .= ':';
             $json .= $member;
-            $separator = ',';
         }
-
         $json .= '}';
 
         return $json;
@@ -504,6 +508,9 @@ final class CanonicalJson
 
     private static function encodeString(string $value): string
     {
+        if (strcspn($value, self::STRING_STOP) === \strlen($value)) {
+            return '"' . $value . '"';
+        }
         if (null === self::$escapes) {
             $escapes = [];
             for ($byte = 0; $byte < 0x20; ++$byte) {
