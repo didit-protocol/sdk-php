@@ -9,10 +9,10 @@ namespace Didit\Types;
 /**
  * What happened to the session's face biometric data. `deleted`: the face embedding was deleted with
  * the session (default). `retained_with_user`: the session is deleted and one image-free biometric
- * template stays anchored to the User; see `biometric_template_uuid`. `none`: the session had no face
- * embedding (for example a KYB session, or a KYC session without a liveness selfie).
- * `ineligible_no_vendor_user`: retention was requested but the session has no linked User, so the
- * embedding was deleted with the session.
+ * template stays anchored to the User; see `biometric_template_uuid`. `none`: there was no face
+ * embedding to delete or retain. When retention is requested for a KYC session with a linked User,
+ * this covers faces that were never indexed, such as in sandbox or with Face Search off on the live
+ * Liveness step.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

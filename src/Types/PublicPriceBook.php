@@ -24,8 +24,9 @@ final class PublicPriceBook extends BaseModel
     public readonly ?string $whiteLabelUsd;
 
     /**
-     * Didit's fee per SMS segment, excluding the carrier's price. A WhatsApp message's own, lower fee is
-     * in `message_fee_usd_by_channel`.
+     * Didit's standard fee per SMS segment, excluding the carrier's price; SMS to a few countries carries
+     * a lower fee (0.006 to the United States). A WhatsApp message's own, lower fee is in
+     * `message_fee_usd_by_channel`.
      */
     public readonly ?string $messagesFeeUsd;
 

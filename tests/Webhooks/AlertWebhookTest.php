@@ -144,17 +144,9 @@ final class AlertWebhookTest extends TestCase
 
     public function testTheContractExamplesCoverEveryAlertType(): void
     {
-        self::assertSame(AlertType::ALL, array_keys(self::examples()));
+        self::assertEqualsCanonicalizing(AlertType::ALL, array_keys(self::examples()));
     }
 
-    /**
-     * The alert contract of mintlify-docs #942 (`AlertWebhookPayload` and the
-     * `alert.*` entries of `x-webhooks`), which merges together with this SDK
-     * change. Until the spec sync brings it into openapi/verification.json,
-     * the fixture carries its discriminator mapping and examples exactly as
-     * #942 defines them; once it is synced (no change to this file is needed,
-     * so the automated spec sync passes), the synced contract must match.
-     */
     public function testTheAlertContractMatches(): void
     {
         $contents = file_get_contents(\dirname(__DIR__, 2) . '/openapi/verification.json');
@@ -163,21 +155,17 @@ final class AlertWebhookTest extends TestCase
         $schemas = self::at($spec, 'components', 'schemas');
         $webhooks = self::at($spec, 'x-webhooks');
         $alertWebhooks = array_values(array_filter(array_keys(\is_array($webhooks) ? $webhooks : []), static fn (int|string $name): bool => str_starts_with((string) $name, 'alert.')));
-        $synced = (\is_array($schemas) && \array_key_exists('AlertWebhookPayload', $schemas)) || [] !== $alertWebhooks;
-
         $fixture = self::fixture();
-        if ($synced) {
-            $mapping = self::at($schemas, 'AlertWebhookPayload', 'discriminator', 'mapping');
-            self::assertSame($fixture['mapping'], $mapping, 'the synced AlertWebhookPayload mapping differs from mintlify-docs #942');
-            self::assertEqualsCanonicalizing(AlertType::ALL, $alertWebhooks);
-            foreach (self::examples() as $type => $example) {
-                $syncedExample = self::at($webhooks, $type, 'post', 'requestBody', 'content', 'application/json', 'example');
-                self::assertSame(self::sortKeys($example), self::sortKeys($syncedExample), $type);
-            }
+        $mapping = self::at($schemas, 'AlertWebhookPayload', 'discriminator', 'mapping');
+        self::assertSame(self::sortKeys($fixture['mapping']), self::sortKeys($mapping), 'the synced AlertWebhookPayload mapping differs from mintlify-docs #942');
+        self::assertEqualsCanonicalizing(AlertType::ALL, $alertWebhooks);
+        foreach (self::examples() as $type => $example) {
+            $syncedExample = self::at($webhooks, $type, 'post', 'requestBody', 'content', 'application/json', 'example');
+            self::assertSame(self::sortKeys($example), self::sortKeys($syncedExample), $type);
         }
 
         // The mapping names one alert class per type, after its schema.
-        self::assertSame(AlertType::ALL, array_keys($fixture['mapping']));
+        self::assertEqualsCanonicalizing(AlertType::ALL, array_keys($fixture['mapping']));
         foreach ($fixture['mapping'] as $type => $ref) {
             self::assertSame('#/components/schemas/' . (new \ReflectionClass(self::CLASSES[$type]))->getShortName(), $ref, $type);
             self::assertSame($type, self::examples()[$type]['webhook_type'] ?? null);

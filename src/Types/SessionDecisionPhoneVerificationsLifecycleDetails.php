@@ -25,10 +25,10 @@ final class SessionDecisionPhoneVerificationsLifecycleDetails extends BaseModel
 
     /**
      * Send events: why the send was blocked (`invalid_phone_number`, `repeated_attempts`, `suspicious`,
-     * `spam`, `unknown`), `null` otherwise. Delivery events on `PHONE_DELIVERY_UNDELIVERABLE`: `expired`,
-     * `rejected`, `unreachable`, `blocked` or `unknown` for a message, and `unreachable_number`,
-     * `no_answer`, `busy` or `undeliverable` for a call, a fixed customer-safe word, never the provider's
-     * status or error code.
+     * `spam`, `blocked_by_list`, `unknown`), `null` otherwise. Delivery events on
+     * `PHONE_DELIVERY_UNDELIVERABLE`: `expired`, `rejected`, `unreachable`, `blocked` or `unknown` for a
+     * message, and `unreachable_number`, `no_answer`, `busy` or `undeliverable` for a call, a fixed
+     * customer-safe word, never the provider's status or error code.
      */
     public readonly ?string $reason;
 
