@@ -26,7 +26,9 @@ $fields['timestamp'] = 0;
 ksort($fields, SORT_STRING);
 $raw = json_encode($fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
 $key = hash('sha256', 'benchmark', true);
-$headers = ['X-Signature-V2' => hash_hmac('sha256', $raw, $key)];
+$sig = hash_hmac('sha256', $raw, $key);
+$headers = ['X-Signature-V2' => $sig];
+$rawHeaders = ['X-Signature' => $sig, 'X-Signature-V2' => $sig];
 $response = new Response(200, [], " \n" . $raw . "\n");
 $http = new class implements ClientInterface {
     public function sendRequest(RequestInterface $request): ResponseInterface
@@ -39,6 +41,7 @@ $cases = [
     'reused HTTP client + JSON POST' => static fn () => $client->sessions->create(['workflow_id' => 'example']),
     'JSON encode' => static fn () => Json::encode($fields),
     'JSON decode' => static fn () => (new RawResponse($response))->parsedBody(),
+    'raw X-Signature webhook verify' => static fn () => Webhook::verify($raw, $rawHeaders, $key, now: 0),
     'V2 webhook verify' => static fn () => Webhook::verify($raw, $headers, $key, now: 0),
 ];
 foreach ($cases as $name => $run) {

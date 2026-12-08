@@ -90,14 +90,15 @@ final class DesignContractTest extends TestCase
 
     public function testWebhookHeadersConstantTimeVerificationAndKnownEventTypes(): void
     {
-        self::assertSame('X-Signature', Webhook::HEADER_SIGNATURE);
-        self::assertSame('X-Signature-V2', Webhook::HEADER_SIGNATURE_V2);
-        self::assertSame('X-Signature-Simple', Webhook::HEADER_SIGNATURE_SIMPLE);
-        self::assertSame('X-Signature-Previous', Webhook::HEADER_SIGNATURE_PREVIOUS);
-        self::assertSame('X-Signature-V2-Previous', Webhook::HEADER_SIGNATURE_V2_PREVIOUS);
-        self::assertSame('X-Signature-Simple-Previous', Webhook::HEADER_SIGNATURE_SIMPLE_PREVIOUS);
-        self::assertSame('X-Timestamp', Webhook::HEADER_TIMESTAMP);
-        self::assertSame(300, Webhook::DEFAULT_TOLERANCE);
+        $webhookConstants = (new \ReflectionClass(Webhook::class))->getConstants();
+        self::assertSame('X-Signature', $webhookConstants['HEADER_SIGNATURE'] ?? null);
+        self::assertSame('X-Signature-V2', $webhookConstants['HEADER_SIGNATURE_V2'] ?? null);
+        self::assertSame('X-Signature-Simple', $webhookConstants['HEADER_SIGNATURE_SIMPLE'] ?? null);
+        self::assertSame('X-Signature-Previous', $webhookConstants['HEADER_SIGNATURE_PREVIOUS'] ?? null);
+        self::assertSame('X-Signature-V2-Previous', $webhookConstants['HEADER_SIGNATURE_V2_PREVIOUS'] ?? null);
+        self::assertSame('X-Signature-Simple-Previous', $webhookConstants['HEADER_SIGNATURE_SIMPLE_PREVIOUS'] ?? null);
+        self::assertSame('X-Timestamp', $webhookConstants['HEADER_TIMESTAMP'] ?? null);
+        self::assertSame(300, $webhookConstants['DEFAULT_TOLERANCE'] ?? null);
 
         $source = file_get_contents(self::repoPath('src/Webhooks/Webhook.php'));
         self::assertIsString($source);
@@ -140,17 +141,19 @@ final class DesignContractTest extends TestCase
             }
         }
 
-        self::assertNotEmpty($files);
-        $typesPrefix = self::repoPath('src/Types') . \DIRECTORY_SEPARATOR;
+        $typesPrefix = str_replace('\\', '/', self::repoPath('src/Types')) . '/';
         $forbiddenPattern = '/public\s+readonly\s+\S+\s+\$(' . implode('|', self::FORBIDDEN_INTERNAL_FIELDS) . ')\b/';
+        $checkedTypes = 0;
         foreach ($files as $path) {
             $contents = file_get_contents($path);
             self::assertIsString($contents, $path);
             self::assertStringContainsString(self::GENERATED_MARKER, substr($contents, 0, 200), $path);
-            if (str_starts_with($path, $typesPrefix)) {
+            if (str_starts_with(str_replace('\\', '/', $path), $typesPrefix)) {
+                ++$checkedTypes;
                 self::assertDoesNotMatchRegularExpression($forbiddenPattern, $contents, $path);
             }
         }
+        self::assertGreaterThan(0, $checkedTypes);
     }
 
     public function testContributorGuidePointerAndSizeBudget(): void
