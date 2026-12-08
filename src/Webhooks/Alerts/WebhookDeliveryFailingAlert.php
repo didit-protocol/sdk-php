@@ -8,6 +8,8 @@ use Didit\Webhooks\Alert;
 
 /**
  * `alert.webhook.delivery_failing`: deliveries to one of the verification webhook endpoints are failing.
+ *
+ * @extends Alert<AlertData>
  */
 final class WebhookDeliveryFailingAlert extends Alert
 {
