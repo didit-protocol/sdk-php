@@ -2485,6 +2485,7 @@ namespace Didit;
  *     poa_country?: string,
  *     address?: string,
  *     identification_number?: string,
+ *     identification_number_type?: string|null,
  *     ip_address?: string,
  *     expected_document_types?: list<string>,
  *     company_name?: string,

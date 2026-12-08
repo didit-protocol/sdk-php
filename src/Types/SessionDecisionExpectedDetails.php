@@ -52,6 +52,14 @@ final class SessionDecisionExpectedDetails extends BaseModel
     public readonly ?string $identificationNumber;
 
     /**
+     * Which kind of number `identification_number` is (Nigeria: `NIN` or `BVN`), or `null` when none was
+     * sent.
+     *
+     * Known values: {@see SessionDecisionExpectedDetailsIdentificationNumberType}.
+     */
+    public readonly ?string $identificationNumberType;
+
+    /**
      * Expected IP address for the session. If the actual IP address differs from this value, a warning
      * will be logged. For example, `192.168.1.100`.
      */
@@ -98,6 +106,7 @@ final class SessionDecisionExpectedDetails extends BaseModel
         $this->country = Hydrate::string($data['country'] ?? null);
         $this->address = Hydrate::string($data['address'] ?? null);
         $this->identificationNumber = Hydrate::string($data['identification_number'] ?? null);
+        $this->identificationNumberType = Hydrate::string($data['identification_number_type'] ?? null);
         $this->ipAddress = Hydrate::string($data['ip_address'] ?? null);
         $this->expectedDocumentTypes = Hydrate::list($data['expected_document_types'] ?? null, Hydrate::string(...));
         $this->idCountry = Hydrate::string($data['id_country'] ?? null);
