@@ -38,7 +38,7 @@ In your own project, install the SDK with `composer require didit-protocol/sdk-p
 
 Every receiver verifies the raw request body with `Webhook::verify()` (also available as `$didit->webhooks->verify()`), answers `200` for a valid delivery and `400` or `401` with the `WebhookVerificationException` reason otherwise.
 Didit retries a delivery until it gets a `2xx`, with the same `event_id`, so handle events idempotently.
-The alert receiver uses `AlertWebhook::verify()` instead, and answers `400` to a delivery that fails verification.
+The alert receiver uses `AlertWebhook::verify()` instead, and answers `400` to a delivery that fails verification. It is safe by default: `503` to everything while `DIDIT_ALERT_SECRET` is unset, `405` with `Allow: POST` to other methods, and `413` to bodies over 256 KiB.
 
 To send a signed test delivery to a receiver, sign the body with the receiver's secret:
 

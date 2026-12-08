@@ -6,6 +6,7 @@ namespace Didit\Webhooks;
 
 use Didit\Exception\ConfigurationException;
 use Didit\Exception\WebhookVerificationException;
+use Didit\Webhooks\Alerts\AlertData;
 use Psr\Http\Message\MessageInterface;
 
 /**
@@ -64,6 +65,8 @@ trait VerifiesWebhooks
      *
      * @param array<string, string|list<string>>|MessageInterface $headers
      * @param string|array<string> $secret
+     *
+     * @return Alert<AlertData>
      *
      * @throws WebhookVerificationException
      * @throws ConfigurationException
