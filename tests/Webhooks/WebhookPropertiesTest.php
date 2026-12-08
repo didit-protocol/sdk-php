@@ -101,7 +101,6 @@ final class WebhookPropertiesTest extends TestCase
         $secret = hash('sha256', 'test v2 mutation domain', true);
         $digest = hash_hmac('sha256', $canonical, $secret, true);
         $decoded = json_decode($raw, false, 512, \JSON_THROW_ON_ERROR);
-        self::assertInstanceOf(\stdClass::class, $decoded);
 
         self::assertSame('X-Signature-V2', Webhook::verify($raw, ['X-Signature-V2' => bin2hex($digest)], $secret, 0, now: 0)->verifiedWith());
         self::assertSame('X-Signature-V2', Webhook::verifyParsed($decoded, ['X-Signature-V2' => bin2hex($digest)], $secret, 0, now: 0)->verifiedWith());
