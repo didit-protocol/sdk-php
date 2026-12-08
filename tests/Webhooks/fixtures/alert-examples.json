@@ -1,4 +1,19 @@
 {
+  "source": "mintlify-docs pull request #942 (head fb273b23cc7d664ec5c8cb85ef1a0d56b52de389), openapi-25.json: components.schemas.AlertWebhookPayload.discriminator.mapping and the example of each alert.* entry of x-webhooks, copied unchanged.",
+  "mapping": {
+    "alert.verification.in_review": "#/components/schemas/VerificationInReviewAlert",
+    "alert.business_verification.in_review": "#/components/schemas/BusinessVerificationInReviewAlert",
+    "alert.transaction.held": "#/components/schemas/TransactionHeldAlert",
+    "alert.aml.monitoring_hit": "#/components/schemas/AmlMonitoringHitAlert",
+    "alert.billing.low_balance": "#/components/schemas/BillingLowBalanceAlert",
+    "alert.billing.bank_connections_ending": "#/components/schemas/BillingBankConnectionsEndingAlert",
+    "alert.billing.autorefill_failed": "#/components/schemas/BillingAutorefillFailedAlert",
+    "alert.billing.backup_card_charged": "#/components/schemas/BillingBackupCardChargedAlert",
+    "alert.webhook.delivery_failing": "#/components/schemas/WebhookDeliveryFailingAlert",
+    "alert.service.degraded": "#/components/schemas/ServiceDegradedAlert",
+    "alert.service.recovered": "#/components/schemas/ServiceRecoveredAlert",
+    "alert.test": "#/components/schemas/TestAlert"
+  },
   "examples": {
     "alert.verification.in_review": {
       "alert_id": "alt_0000000000000001",

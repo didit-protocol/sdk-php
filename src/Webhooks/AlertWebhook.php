@@ -125,26 +125,18 @@ final class AlertWebhook
             throw $invalid;
         }
 
-        // Decoded twice: as objects to read the JSON type of each value (an
-        // empty object and an empty list are both `[]` in a PHP array, and a
-        // number too large for an integer must not pass as a string
-        // `webhook_type`), and as arrays, keeping large numbers lossless, for
-        // the alert itself.
+        // Decoded once, keeping large numbers lossless, for the alert itself.
+        // The JSON type of each top-level value is read from the verified
+        // bytes, because the decoded array cannot tell it: an empty object and
+        // an empty list are both `[]`, and a number too large for an integer
+        // becomes a string.
         try {
             $payload = json_decode($rawBody, true, 512, \JSON_THROW_ON_ERROR | \JSON_BIGINT_AS_STRING);
         } catch (\JsonException) {
             $payload = null;
         }
-        try {
-            $shape = json_decode($rawBody, false, 512, \JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            // Only a key PHP cannot use as an object property (one starting
-            // with a NUL byte) gets here once the array decoding succeeded.
-            $shape = null;
-        }
-        $isObject = $shape instanceof \stdClass || (null === $shape && str_starts_with(ltrim($rawBody, " \t\n\r"), '{'));
-        $webhookType = $shape instanceof \stdClass ? ($shape->webhook_type ?? null) : (\is_array($payload) ? ($payload['webhook_type'] ?? null) : null);
-        if (!\is_array($payload) || !$isObject || !\is_string($webhookType)) {
+        $types = \is_array($payload) ? self::topLevelTypes($rawBody) : null;
+        if (null === $types || 'string' !== ($types['webhook_type'] ?? null)) {
             throw new WebhookVerificationException(
                 WebhookVerificationException::INVALID_PAYLOAD,
                 'The alert body is not a JSON object with a string webhook_type.',
@@ -152,11 +144,9 @@ final class AlertWebhook
         }
 
         $notObjects = [];
-        if ($shape instanceof \stdClass) {
-            foreach (Alert::OBJECT_FIELDS as $field) {
-                if (property_exists($shape, $field) && !$shape->{$field} instanceof \stdClass) {
-                    $notObjects[] = $field;
-                }
+        foreach (Alert::OBJECT_FIELDS as $field) {
+            if (isset($types[$field]) && 'object' !== $types[$field]) {
+                $notObjects[] = $field;
             }
         }
 
@@ -165,15 +155,98 @@ final class AlertWebhook
     }
 
     /**
+     * The JSON type (`object`, `array`, `string`, `number`, `boolean` or
+     * `null`) of each member of a top-level JSON object, keyed by its decoded
+     * name; the last one wins for a repeated name, as in `json_decode()`.
+     * Null when the document is not an object. `$json` must be valid JSON.
+     *
+     * @return array<string, string>|null
+     */
+    private static function topLevelTypes(string $json): ?array
+    {
+        $length = \strlen($json);
+        $at = strspn($json, " \t\n\r");
+        if ($at >= $length || '{' !== $json[$at]) {
+            return null;
+        }
+        $types = [];
+        ++$at;
+        while (true) {
+            $at += strspn($json, " \t\n\r,", $at);
+            if ($at >= $length || '}' === $json[$at]) {
+                return $types;
+            }
+            $keyStart = $at;
+            $at = self::skipString($json, $at);
+            $name = json_decode(substr($json, $keyStart, $at - $keyStart), false, 1, \JSON_THROW_ON_ERROR);
+            $at += strspn($json, " \t\n\r:", $at);
+            $types[\is_string($name) ? $name : ''] = match ($json[$at]) {
+                '{' => 'object',
+                '[' => 'array',
+                '"' => 'string',
+                't', 'f' => 'boolean',
+                'n' => 'null',
+                default => 'number',
+            };
+            $at = self::skipValue($json, $at);
+        }
+    }
+
+    /** The offset just after the JSON string that starts at `$at`. */
+    private static function skipString(string $json, int $at): int
+    {
+        ++$at;
+        while (true) {
+            $at += strcspn($json, '"\\', $at);
+            if ($at >= \strlen($json) || '"' === $json[$at]) {
+                return $at + 1;
+            }
+            $at += 2;
+        }
+    }
+
+    /** The offset just after the JSON value that starts at `$at`. */
+    private static function skipValue(string $json, int $at): int
+    {
+        if ('"' === $json[$at]) {
+            return self::skipString($json, $at);
+        }
+        if ('{' !== $json[$at] && '[' !== $json[$at]) {
+            return $at + strcspn($json, ",} \t\n\r", $at);
+        }
+        $depth = 0;
+        $length = \strlen($json);
+        while ($at < $length) {
+            $at += strcspn($json, '"{}[]', $at);
+            if ($at >= $length) {
+                break;
+            }
+            $char = $json[$at];
+            if ('"' === $char) {
+                $at = self::skipString($json, $at);
+                continue;
+            }
+            ++$at;
+            $depth += '{' === $char || '[' === $char ? 1 : -1;
+            if (0 === $depth) {
+                break;
+            }
+        }
+
+        return $at;
+    }
+
+    /**
      * Whether `|now - timestamp| <= tolerance`, for a timestamp of any number
-     * of digits: one too long for an integer is always out of tolerance.
+     * of digits. One too large for an integer is compared as a decimal with
+     * `now + tolerance`, so nothing overflows on 32-bit or 64-bit PHP.
      */
     private static function withinTolerance(string $timestamp, int $now, int $tolerance): bool
     {
         $digits = ltrim($timestamp, '0');
-        $max = (string) \PHP_INT_MAX;
-        if (\strlen($digits) > \strlen($max) || (\strlen($digits) === \strlen($max) && strcmp($digits, $max) > 0)) {
-            return false;
+        if (self::compareDecimals($digits, (string) \PHP_INT_MAX) > 0) {
+            // Later than now, which is at most PHP_INT_MAX.
+            return $now >= 0 && self::compareDecimals($digits, self::addDecimals((string) $now, (string) $tolerance)) <= 0;
         }
         $seconds = (int) $digits;
 
@@ -183,5 +256,28 @@ final class AlertWebhook
         }
 
         return $now - $tolerance <= $seconds;
+    }
+
+    /** Compares two non-negative decimals without leading zeros, like `strcmp()`. */
+    private static function compareDecimals(string $a, string $b): int
+    {
+        return \strlen($a) !== \strlen($b) ? \strlen($a) <=> \strlen($b) : strcmp($a, $b) <=> 0;
+    }
+
+    /** The sum of two non-negative decimals without leading zeros, as a decimal. */
+    private static function addDecimals(string $a, string $b): string
+    {
+        $width = max(\strlen($a), \strlen($b)) + 1;
+        $sum = str_repeat('0', $width);
+        $a = str_pad($a, $width, '0', \STR_PAD_LEFT);
+        $b = str_pad($b, $width, '0', \STR_PAD_LEFT);
+        $carry = 0;
+        for ($i = $width - 1; $i >= 0; --$i) {
+            $digit = (int) $a[$i] + (int) $b[$i] + $carry;
+            $sum[$i] = (string) ($digit % 10);
+            $carry = intdiv($digit, 10);
+        }
+
+        return ltrim($sum, '0');
     }
 }

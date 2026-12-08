@@ -148,33 +148,39 @@ final class AlertWebhookTest extends TestCase
     }
 
     /**
-     * The fixtures are the examples of mintlify-docs #942. Until the spec sync
-     * brings that contract into openapi/verification.json there is nothing to
-     * compare. Once it arrives (no change to this file is needed, so the
-     * automated spec sync passes), a missing, renamed or changed alert
-     * contract fails here.
+     * The alert contract of mintlify-docs #942 (`AlertWebhookPayload` and the
+     * `alert.*` entries of `x-webhooks`), which merges together with this SDK
+     * change. Until the spec sync brings it into openapi/verification.json,
+     * the fixture carries its discriminator mapping and examples exactly as
+     * #942 defines them; once it is synced (no change to this file is needed,
+     * so the automated spec sync passes), the synced contract must match.
      */
-    public function testTheSyncedContractMatches(): void
+    public function testTheAlertContractMatches(): void
     {
         $contents = file_get_contents(\dirname(__DIR__, 2) . '/openapi/verification.json');
         self::assertIsString($contents);
         $spec = json_decode($contents, true, 512, \JSON_THROW_ON_ERROR);
         $schemas = self::at($spec, 'components', 'schemas');
         $webhooks = self::at($spec, 'x-webhooks');
-        $hasPayload = \is_array($schemas) && \array_key_exists('AlertWebhookPayload', $schemas);
         $alertWebhooks = array_values(array_filter(array_keys(\is_array($webhooks) ? $webhooks : []), static fn (int|string $name): bool => str_starts_with((string) $name, 'alert.')));
+        $synced = (\is_array($schemas) && \array_key_exists('AlertWebhookPayload', $schemas)) || [] !== $alertWebhooks;
 
-        if (!$hasPayload && [] === $alertWebhooks) {
-            self::markTestSkipped('The alert contract (mintlify-docs #942) is not in openapi/verification.json yet: nothing to compare.');
+        $fixture = self::fixture();
+        if ($synced) {
+            $mapping = self::at($schemas, 'AlertWebhookPayload', 'discriminator', 'mapping');
+            self::assertSame($fixture['mapping'], $mapping, 'the synced AlertWebhookPayload mapping differs from mintlify-docs #942');
+            self::assertEqualsCanonicalizing(AlertType::ALL, $alertWebhooks);
+            foreach (self::examples() as $type => $example) {
+                $syncedExample = self::at($webhooks, $type, 'post', 'requestBody', 'content', 'application/json', 'example');
+                self::assertSame(self::sortKeys($example), self::sortKeys($syncedExample), $type);
+            }
         }
 
-        $mapping = self::at($schemas, 'AlertWebhookPayload', 'discriminator', 'mapping');
-        self::assertIsArray($mapping, 'AlertWebhookPayload has no discriminator mapping');
-        self::assertEqualsCanonicalizing(AlertType::ALL, array_keys($mapping));
-        self::assertEqualsCanonicalizing(AlertType::ALL, $alertWebhooks);
-        foreach (self::examples() as $type => $example) {
-            $synced = self::at($webhooks, $type, 'post', 'requestBody', 'content', 'application/json', 'example');
-            self::assertSame(self::sortKeys($example), self::sortKeys($synced), $type);
+        // The mapping names one alert class per type, after its schema.
+        self::assertSame(AlertType::ALL, array_keys($fixture['mapping']));
+        foreach ($fixture['mapping'] as $type => $ref) {
+            self::assertSame('#/components/schemas/' . (new \ReflectionClass(self::CLASSES[$type]))->getShortName(), $ref, $type);
+            self::assertSame($type, self::examples()[$type]['webhook_type'] ?? null);
         }
     }
 
@@ -464,6 +470,41 @@ final class AlertWebhookTest extends TestCase
         self::assertNotNull(Alert::fromPayload(['webhook_type' => AlertType::TEST, 'data' => []])->data);
     }
 
+    public function testTheJsonTypeIsReadFromTheBodyWhateverTheKeyNames(): void
+    {
+        // A key starting with a NUL byte cannot be a PHP object property, so
+        // the JSON types must not depend on decoding the body as objects.
+        $nul = '{"\u0000extra":{"a":[1,{"b":"}"}]},"data":[],"organization":[],"webhook_type":"alert.test"}';
+        $alert = AlertWebhook::verify($nul, self::headers($nul), self::SECRET, now: self::NOW);
+        self::assertInstanceOf(TestAlert::class, $alert);
+        self::assertNull($alert->data);
+        self::assertNull($alert->organization);
+        self::assertSame(['a' => [1, ['b' => '}']]], $alert->get("\0extra"));
+
+        $objects = " {\"\\u0000\":1, \"data\" : {\"event\":\"x\"} ,\n\"organization\":{},\"webhook_type\":\"alert.test\"} ";
+        $alert = AlertWebhook::verify($objects, self::headers($objects), self::SECRET, now: self::NOW);
+        self::assertSame('x', $alert->data?->event);
+        self::assertNotNull($alert->organization);
+
+        // An escaped key name is the same key, and the last repeated key wins.
+        $escaped = '{"d\u0061ta":[],"organization":{},"organization":[],"webhook_type":7,"webhook_type":"alert.test"}';
+        $alert = AlertWebhook::verify($escaped, self::headers($escaped), self::SECRET, now: self::NOW);
+        self::assertNull($alert->data);
+        self::assertNull($alert->organization);
+
+        $bodies = [
+            '{"\u0000":true,"webhook_type":99999999999999999999999}',
+            '{"\u0000":true,"webhook_type":-1e400}',
+            '{"webhook_type":"alert.test","\u0000":true,"webhook_type":false}',
+            '{"webhook_type":"alert.test","x":{"webhook_type":"y"},"webhook_type":null}',
+        ];
+        foreach ($bodies as $body) {
+            self::assertRejected(WebhookVerificationException::INVALID_PAYLOAD, static fn () => AlertWebhook::verify($body, self::headers($body), self::SECRET, now: self::NOW));
+        }
+        $nested = '{"x":{"webhook_type":7},"y":["webhook_type",1],"webhook_type":"alert.test"}';
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify($nested, self::headers($nested), self::SECRET, now: self::NOW));
+    }
+
     public function testAnEmptySignatureNextToAValidOneIsARepeatedHeader(): void
     {
         $signature = self::sign(self::TEST_BODY);
@@ -478,23 +519,47 @@ final class AlertWebhookTest extends TestCase
     public function testTheTimestampRangeIsThePlatformIntegerLimit(): void
     {
         $max = (string) \PHP_INT_MAX;
-        foreach (['1000000000000000000', $max] as $timestamp) {
-            $headers = ['X-Timestamp' => $timestamp, 'X-Signature-V2' => hash_hmac('sha256', $timestamp . '.' . self::TEST_BODY, self::SECRET)];
-            self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 0, now: (int) $timestamp));
-        }
+        $headers = self::signedAt($max);
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 0, now: \PHP_INT_MAX));
 
-        // One more than the largest integer is never within tolerance.
-        $tooLarge = \PHP_INT_SIZE >= 8 ? '9223372036854775808' : '2147483648';
-        $headers = ['X-Timestamp' => $tooLarge, 'X-Signature-V2' => hash_hmac('sha256', $tooLarge . '.' . self::TEST_BODY, self::SECRET)];
+        // A timestamp past the largest integer is compared as a decimal: on
+        // 32-bit PHP, 2147483648 is one second after 2147483647.
+        $next = self::sum($max, '1');
+        $headers = self::signedAt($next);
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, now: \PHP_INT_MAX));
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 1, now: \PHP_INT_MAX));
+        self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 0, now: \PHP_INT_MAX));
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 301, now: \PHP_INT_MAX - 300));
+        self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, now: \PHP_INT_MAX - 300));
+        self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: -1));
+        $headers = self::signedAt('000' . $next);
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 1, now: \PHP_INT_MAX));
+
+        // The sum of now and the tolerance does not overflow either.
+        $double = self::sum($max, $max);
+        $headers = self::signedAt($double);
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
+        $headers = self::signedAt(self::sum($double, '1'));
+        self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
+        $headers = self::signedAt(str_repeat('9', 20));
         self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
 
         // Distances that do not fit an integer do not overflow.
-        $headers = ['X-Timestamp' => $max, 'X-Signature-V2' => hash_hmac('sha256', $max . '.' . self::TEST_BODY, self::SECRET)];
+        $headers = self::signedAt($max);
         self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MIN));
-        $headers = ['X-Timestamp' => '0', 'X-Signature-V2' => hash_hmac('sha256', '0.' . self::TEST_BODY, self::SECRET)];
+        $headers = self::signedAt('0');
         self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 5, now: -5));
         self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 4, now: -5));
         self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
+    }
+
+    public function testANineteenDigitTimestampFitsOn64BitPhp(): void
+    {
+        if (\PHP_INT_SIZE < 8) {
+            self::markTestSkipped('A 19-digit timestamp is larger than the integer limit of 32-bit PHP.');
+        }
+        $timestamp = '1000000000000000000';
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, self::signedAt($timestamp), self::SECRET, tolerance: 0, now: (int) $timestamp));
     }
 
     public function testHeadersInAnyShape(): void
@@ -556,6 +621,31 @@ final class AlertWebhookTest extends TestCase
         return ['X-Timestamp' => (string) $timestamp, 'X-Signature-V2' => self::sign($body, self::SECRET, $timestamp)];
     }
 
+    /**
+     * @return array<string, string>
+     */
+    private static function signedAt(string $timestamp): array
+    {
+        return ['X-Timestamp' => $timestamp, 'X-Signature-V2' => hash_hmac('sha256', $timestamp . '.' . self::TEST_BODY, self::SECRET)];
+    }
+
+    /** The sum of two non-negative decimals, computed digit by digit so it never overflows. */
+    private static function sum(string $a, string $b): string
+    {
+        $width = max(\strlen($a), \strlen($b)) + 1;
+        $result = str_repeat('0', $width);
+        $a = str_pad($a, $width, '0', \STR_PAD_LEFT);
+        $b = str_pad($b, $width, '0', \STR_PAD_LEFT);
+        $carry = 0;
+        for ($i = $width - 1; $i >= 0; --$i) {
+            $digit = (int) $a[$i] + (int) $b[$i] + $carry;
+            $result[$i] = (string) ($digit % 10);
+            $carry = intdiv($digit, 10);
+        }
+
+        return ltrim($result, '0');
+    }
+
     private static function sign(string $body, string $secret = self::SECRET, int $timestamp = self::TIMESTAMP): string
     {
         return hash_hmac('sha256', $timestamp . '.' . $body, $secret);
@@ -595,13 +685,13 @@ final class AlertWebhookTest extends TestCase
     }
 
     /**
-     * @return array{examples: array<string, mixed>}
+     * @return array{source: string, mapping: array<string, string>, examples: array<string, mixed>}
      */
     private static function fixture(): array
     {
         $contents = file_get_contents(__DIR__ . '/fixtures/alert-examples.json');
         self::assertIsString($contents);
-        /** @var array{examples: array<string, mixed>} $fixture */
+        /** @var array{source: string, mapping: array<string, string>, examples: array<string, mixed>} $fixture */
         $fixture = json_decode($contents, true, 512, \JSON_THROW_ON_ERROR);
 
         return $fixture;
