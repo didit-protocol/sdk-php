@@ -60,7 +60,9 @@ final class SessionEvent extends BaseModel
     public readonly ?string $userAgent;
 
     /**
-     * Device details the SDK or browser reported.
+     * Device details the SDK or browser reported. A device fingerprint inside it (`fingerprint_v2` or
+     * `fingerprintV2`, or an object that is itself a fingerprint) is returned without its `evidence`
+     * member, as in a decision's `raw_device_data`.
      *
      * @var array<string, mixed>|null
      */
