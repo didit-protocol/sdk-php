@@ -478,23 +478,47 @@ final class AlertWebhookTest extends TestCase
     public function testTheTimestampRangeIsThePlatformIntegerLimit(): void
     {
         $max = (string) \PHP_INT_MAX;
-        foreach (['1000000000000000000', $max] as $timestamp) {
-            $headers = ['X-Timestamp' => $timestamp, 'X-Signature-V2' => hash_hmac('sha256', $timestamp . '.' . self::TEST_BODY, self::SECRET)];
-            self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 0, now: (int) $timestamp));
-        }
+        $headers = self::signedAt($max);
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 0, now: \PHP_INT_MAX));
 
-        // One more than the largest integer is never within tolerance.
-        $tooLarge = \PHP_INT_SIZE >= 8 ? '9223372036854775808' : '2147483648';
-        $headers = ['X-Timestamp' => $tooLarge, 'X-Signature-V2' => hash_hmac('sha256', $tooLarge . '.' . self::TEST_BODY, self::SECRET)];
+        // A timestamp past the largest integer is compared as a decimal: on
+        // 32-bit PHP, 2147483648 is one second after 2147483647.
+        $next = self::addOne($max);
+        $headers = self::signedAt($next);
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, now: \PHP_INT_MAX));
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 1, now: \PHP_INT_MAX));
+        self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 0, now: \PHP_INT_MAX));
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 301, now: \PHP_INT_MAX - 300));
+        self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, now: \PHP_INT_MAX - 300));
+        self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: -1));
+        $headers = self::signedAt('000' . $next);
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 1, now: \PHP_INT_MAX));
+
+        // The sum of now and the tolerance does not overflow either.
+        $double = self::addOne(self::addOne($max) . '') === '' ? '' : bcadd_free($max);
+        $headers = self::signedAt($double);
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
+        $headers = self::signedAt(self::addOne($double));
+        self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
+        $headers = self::signedAt(str_repeat('9', 20));
         self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
 
         // Distances that do not fit an integer do not overflow.
-        $headers = ['X-Timestamp' => $max, 'X-Signature-V2' => hash_hmac('sha256', $max . '.' . self::TEST_BODY, self::SECRET)];
+        $headers = self::signedAt($max);
         self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MIN));
-        $headers = ['X-Timestamp' => '0', 'X-Signature-V2' => hash_hmac('sha256', '0.' . self::TEST_BODY, self::SECRET)];
+        $headers = self::signedAt('0');
         self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 5, now: -5));
         self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 4, now: -5));
         self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
+    }
+
+    public function testANineteenDigitTimestampFitsOn64BitPhp(): void
+    {
+        if (\PHP_INT_SIZE < 8) {
+            self::markTestSkipped('A 19-digit timestamp is larger than the integer limit of 32-bit PHP.');
+        }
+        $timestamp = '1000000000000000000';
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, self::signedAt($timestamp), self::SECRET, tolerance: 0, now: (int) $timestamp));
     }
 
     public function testHeadersInAnyShape(): void
