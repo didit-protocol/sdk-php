@@ -43,6 +43,20 @@ abstract class Alert extends BaseModel
     public const SEVERITY_CRITICAL = 'critical';
 
     /**
+     * @internal the fields typed as objects, whose JSON type
+     * {@see AlertWebhook::verify()} checks before they are decoded
+     */
+    public const OBJECT_FIELDS = ['organization', 'data'];
+
+    /**
+     * Fields whose JSON value is not an object, set only while
+     * {@see self::fromVerifiedPayload()} builds an alert.
+     *
+     * @var list<string>
+     */
+    private static array $notObjects = [];
+
+    /**
      * Unique id of the alert, `alt_` and 16 hex characters. Every retry
      * carries the same id: use it to ignore duplicates.
      */
@@ -90,11 +104,11 @@ abstract class Alert extends BaseModel
         $this->webhookType = Hydrate::string($payload['webhook_type'] ?? null);
         $this->createdAt = Hydrate::int($payload['created_at'] ?? null);
         $this->severity = Hydrate::string($payload['severity'] ?? null);
-        $organization = Hydrate::assoc($payload['organization'] ?? null);
+        $organization = \in_array('organization', self::$notObjects, true) ? null : Hydrate::assoc($payload['organization'] ?? null);
         $this->organization = null === $organization ? null : new AlertOrganization($organization);
         $this->title = Hydrate::string($payload['title'] ?? null);
         $this->subtitle = Hydrate::string($payload['subtitle'] ?? null);
-        $data = Hydrate::assoc($payload['data'] ?? null);
+        $data = \in_array('data', self::$notObjects, true) ? null : Hydrate::assoc($payload['data'] ?? null);
         $this->data = null === $data ? null : $this->dataFrom($data);
         $this->url = Hydrate::string($payload['url'] ?? null);
     }
@@ -102,7 +116,8 @@ abstract class Alert extends BaseModel
     /**
      * Builds the alert class that matches the payload's `webhook_type`,
      * without verifying anything. Use {@see AlertWebhook::verify()} on
-     * deliveries.
+     * deliveries. An empty PHP array is read as an empty object here; only
+     * `verify()`, which sees the JSON, can tell it from an empty list.
      *
      * @param array<string, mixed> $payload the decoded JSON body
      *
@@ -125,6 +140,26 @@ abstract class Alert extends BaseModel
             AlertType::TEST => new TestAlert($payload),
             default => new UnknownAlert($payload),
         };
+    }
+
+    /**
+     * @internal builds the alert from a verified body, where `$notObjects`
+     * names the {@see self::OBJECT_FIELDS} whose JSON value is not an object
+     * (an empty JSON list decodes to the same PHP array as an empty object)
+     *
+     * @param array<string, mixed> $payload the decoded JSON body
+     * @param list<string> $notObjects
+     *
+     * @return self<AlertData>
+     */
+    public static function fromVerifiedPayload(array $payload, array $notObjects): self
+    {
+        self::$notObjects = $notObjects;
+        try {
+            return self::fromPayload($payload);
+        } finally {
+            self::$notObjects = [];
+        }
     }
 
     /**

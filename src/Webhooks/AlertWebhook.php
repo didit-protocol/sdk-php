@@ -93,11 +93,10 @@ final class AlertWebhook
             );
         }
 
-        $signatures = array_values(array_filter(
-            $headerValues[WebhookSupport::lowerAscii(self::HEADER_SIGNATURE_V2)] ?? [],
-            static fn (string $value): bool => '' !== $value,
-        ));
-        if ([] === $signatures) {
+        // Counted as received: an empty value next to a valid one is a
+        // repeated header, not a single signature.
+        $signatures = $headerValues[WebhookSupport::lowerAscii(self::HEADER_SIGNATURE_V2)] ?? [];
+        if ([] === array_filter($signatures, static fn (string $value): bool => '' !== $value)) {
             throw new WebhookVerificationException(
                 WebhookVerificationException::MISSING_SIGNATURE,
                 'The alert has no X-Signature-V2 header.',
@@ -126,20 +125,43 @@ final class AlertWebhook
             throw $invalid;
         }
 
+        // Decoded twice: as objects to read the JSON type of each value (an
+        // empty object and an empty list are both `[]` in a PHP array, and a
+        // number too large for an integer must not pass as a string
+        // `webhook_type`), and as arrays, keeping large numbers lossless, for
+        // the alert itself.
         try {
             $payload = json_decode($rawBody, true, 512, \JSON_THROW_ON_ERROR | \JSON_BIGINT_AS_STRING);
         } catch (\JsonException) {
             $payload = null;
         }
-        if (!\is_array($payload) || !str_starts_with(ltrim($rawBody, " \t\n\r"), '{') || !\is_string($payload['webhook_type'] ?? null)) {
+        try {
+            $shape = json_decode($rawBody, false, 512, \JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            // Only a key PHP cannot use as an object property (one starting
+            // with a NUL byte) gets here once the array decoding succeeded.
+            $shape = null;
+        }
+        $isObject = $shape instanceof \stdClass || (null === $shape && str_starts_with(ltrim($rawBody, " \t\n\r"), '{'));
+        $webhookType = $shape instanceof \stdClass ? ($shape->webhook_type ?? null) : (\is_array($payload) ? ($payload['webhook_type'] ?? null) : null);
+        if (!\is_array($payload) || !$isObject || !\is_string($webhookType)) {
             throw new WebhookVerificationException(
                 WebhookVerificationException::INVALID_PAYLOAD,
                 'The alert body is not a JSON object with a string webhook_type.',
             );
         }
 
+        $notObjects = [];
+        if ($shape instanceof \stdClass) {
+            foreach (Alert::OBJECT_FIELDS as $field) {
+                if (property_exists($shape, $field) && !$shape->{$field} instanceof \stdClass) {
+                    $notObjects[] = $field;
+                }
+            }
+        }
+
         /** @var array<string, mixed> $payload */
-        return Alert::fromPayload($payload);
+        return Alert::fromVerifiedPayload($payload, $notObjects);
     }
 
     /**
@@ -149,10 +171,17 @@ final class AlertWebhook
     private static function withinTolerance(string $timestamp, int $now, int $tolerance): bool
     {
         $digits = ltrim($timestamp, '0');
-        if (\strlen($digits) > 18) {
+        $max = (string) \PHP_INT_MAX;
+        if (\strlen($digits) > \strlen($max) || (\strlen($digits) === \strlen($max) && strcmp($digits, $max) > 0)) {
             return false;
         }
+        $seconds = (int) $digits;
 
-        return abs($now - (int) $digits) <= $tolerance;
+        // Compared without subtracting across zero, so nothing overflows.
+        if ($seconds >= $now) {
+            return $now >= 0 ? $seconds - $now <= $tolerance : $seconds - $tolerance <= $now;
+        }
+
+        return $now - $tolerance <= $seconds;
     }
 }
