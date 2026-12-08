@@ -68,6 +68,13 @@ jobs:
       - uses: ./.github/actions/composer-cache
       - name: Install dependencies
         run: composer update --no-interaction --no-progress --prefer-dist
+      - name: Cache PHPStan result cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .phpstan.cache
+          key: phpstan-${{ runner.os }}-${{ hashFiles('composer.json', 'phpstan.neon.dist', 'src/**', 'tests/**', 'examples/**') }}
+          restore-keys: |
+            phpstan-${{ runner.os }}-${{ hashFiles('composer.json', 'phpstan.neon.dist') }}-
       - name: PHPStan (level max)
         run: composer analyse -- --no-progress
       - name: Syntax of the framework examples (not analysed by PHPStan)
@@ -86,12 +93,15 @@ jobs:
       - name: Measure both revisions with the same PHP runtime
         if: github.event_name == 'pull_request'
         run: |
-          for revision in .benchmark-base .; do
-            echo "### SDK benchmark ($revision)"
-            echo '| Operation | Median µs/call | Peak extra bytes |'
-            echo '|---|---:|---:|'
-            timeout 120 php .github/scripts/benchmark.php "$revision" || exit $?
-          done >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          {
+            for revision in .benchmark-base .; do
+              echo "### SDK benchmark ($revision)"
+              echo '| Operation | Median µs/call | Peak extra bytes |'
+              echo '|---|---:|---:|'
+              timeout 120 php .github/scripts/benchmark.php "$revision"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   codegen:
     name: Generated code is up to date

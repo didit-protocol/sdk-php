@@ -20,6 +20,8 @@ use Didit\Exception\UnprocessableEntityException;
 use Didit\Tests\Support\GuzzleErrors;
 use Didit\Tests\Support\MockHttpClient;
 use Didit\Tests\Support\TestClient;
+use Didit\Types\SessionDecision;
+use Didit\Webhooks\Event;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\Request;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -111,6 +113,73 @@ final class ErrorsTest extends TestCase
             self::assertInstanceOf(BadRequestException::class, $e);
             self::assertStringContainsString('[redacted]', $e->getMessage());
             self::assertStringNotContainsString(substr($key, 5), $e->getMessage());
+        }
+    }
+
+    public function testMalformedAndBinaryErrorBodiesProduceTypedExceptionsWithoutLeakingSecrets(): void
+    {
+        $key = 'didit_secret_' . bin2hex(random_bytes(8)) . '/é';
+        $escapedKey = substr(json_encode($key, \JSON_THROW_ON_ERROR), 1, -1);
+        $client = $this->support->client(TestClient::options(apiKey: $key, maxRetries: 0));
+        $statusMap = [
+            400 => BadRequestException::class,
+            401 => AuthenticationException::class,
+            403 => PermissionDeniedException::class,
+            404 => NotFoundException::class,
+            409 => ConflictException::class,
+            422 => UnprocessableEntityException::class,
+            429 => RateLimitException::class,
+            500 => InternalServerException::class,
+            502 => InternalServerException::class,
+            503 => InternalServerException::class,
+        ];
+        $malformedBodies = [
+            '{"detail":"' . $key . '"',
+            '{"detail":"' . $escapedKey . '"',
+            "\xff\xfe" . $key . "\x00truncated",
+            '<html><body>' . str_repeat('x', 475) . $key . '</body></html>',
+            '{"nested":{"secret":"' . $key . '"}}',
+        ];
+        foreach ($statusMap as $status => $expectedClass) {
+            foreach ($malformedBodies as $rawBody) {
+                $this->support->http->queue($status, $rawBody);
+                $e = self::statusError(static fn () => $client->sessions->retrieveDecision('abc'));
+                self::assertSame($expectedClass, $e::class, "status {$status}");
+                self::assertStringNotContainsString($key, $e->getMessage());
+                self::assertStringNotContainsString($escapedKey, $e->getMessage());
+                self::assertStringContainsString('[redacted]', $e->getMessage());
+            }
+        }
+    }
+
+    public function testArbitraryUnknownFieldsAndWrongTypesNeverCrashModelDeserialization(): void
+    {
+        for ($seed = 0; $seed < 64; ++$seed) {
+            $hex = hash('sha256', 'model-seed-' . $seed);
+            $unknownKey = 'future_' . substr($hex, 0, 12);
+            $unicodeKey = 'clé_' . $seed;
+            $payload = [
+                'session_id' => 0 === $seed % 2 ? 'sess-' . $seed : ['unexpected' => $seed],
+                'status' => 'FutureStatus_' . $seed,
+                'session_number' => 0 === $seed % 3 ? $seed : 'not-an-int',
+                'created_at' => 0 === $seed % 4 ? 'not-a-date' : '2026-12-08T00:00:00Z',
+                'webhook_type' => 'future.event.' . $seed,
+                'timestamp' => $seed,
+                $unknownKey => ['nested' => [$seed, null, true, 'é😀']],
+                $unicodeKey => $hex,
+            ];
+
+            $decision = SessionDecision::fromArray($payload);
+            self::assertSame($payload, $decision->toArray());
+            self::assertTrue($decision->has($unknownKey));
+            self::assertSame($payload[$unknownKey], $decision->get($unknownKey));
+            self::assertSame($hex, $decision[$unicodeKey]);
+            self::assertSame('FutureStatus_' . $seed, $decision->status);
+
+            $event = Event::fromPayload($payload);
+            self::assertSame($payload, $event->toArray());
+            self::assertTrue($event->has($unknownKey));
+            self::assertSame($hex, $event->get($unicodeKey));
         }
     }
 

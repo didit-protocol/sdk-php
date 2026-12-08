@@ -352,10 +352,6 @@ class ResourceNode:
     ops: list[OpModel] = field(default_factory=list)
 
     @property
-    def segment(self) -> str:
-        return self.path.rsplit(".", 1)[-1]
-
-    @property
     def fqcn(self) -> str:
         return "Didit\\Resources\\" + naming.resource_class(self.path)
 
