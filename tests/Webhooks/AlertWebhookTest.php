@@ -165,10 +165,7 @@ final class AlertWebhookTest extends TestCase
         $alertWebhooks = array_values(array_filter(array_keys(\is_array($webhooks) ? $webhooks : []), static fn (int|string $name): bool => str_starts_with((string) $name, 'alert.')));
 
         if (!$hasPayload && [] === $alertWebhooks) {
-            // The alert contract is not synced yet: nothing to compare.
-            self::addToAssertionCount(1);
-
-            return;
+            self::markTestSkipped('The alert contract (mintlify-docs #942) is not in openapi/verification.json yet: nothing to compare.');
         }
 
         $mapping = self::at($schemas, 'AlertWebhookPayload', 'discriminator', 'mapping');
@@ -431,11 +428,73 @@ final class AlertWebhookTest extends TestCase
 
     public function testAValidSignatureOnANonObjectBodyIsAnInvalidPayload(): void
     {
-        $bodies = ['[1,2]', '"text"', 'not json', '{"a":', '[]', '{}', '{"webhook_type":7}', '{"webhook_type":null}', "{\"webhook_type\":\"alert.test\",\"title\":\"\xff\"}"];
+        $bodies = ['[1,2]', '"text"', 'not json', '{"a":', '[]', '{}', '{"webhook_type":7}', '{"webhook_type":null}', '{"webhook_type":1.5}', '{"webhook_type":99999999999999999999999}', '{"webhook_type":["alert.test"]}', "{\"webhook_type\":\"alert.test\",\"title\":\"\xff\"}"];
         foreach ($bodies as $body) {
             self::assertRejected(WebhookVerificationException::INVALID_PAYLOAD, static fn () => AlertWebhook::verify($body, self::headers($body), self::SECRET, now: self::NOW));
         }
         self::assertInstanceOf(UnknownAlert::class, AlertWebhook::verify('{"webhook_type":"x"}', self::headers('{"webhook_type":"x"}'), self::SECRET, now: self::NOW));
+    }
+
+    public function testAnEmptyJsonListIsNotAnObject(): void
+    {
+        $lists = '{"data":[],"organization":[],"webhook_type":"alert.test"}';
+        $alert = AlertWebhook::verify($lists, self::headers($lists), self::SECRET, now: self::NOW);
+        self::assertNull($alert->data);
+        self::assertNull($alert->organization);
+        self::assertSame([], $alert->get('data'), 'the raw value stays readable');
+
+        $objects = '{"data":{},"organization":{},"webhook_type":"alert.service.degraded"}';
+        $alert = AlertWebhook::verify($objects, self::headers($objects), self::SECRET, now: self::NOW);
+        self::assertInstanceOf(ServiceStatusAlertData::class, $alert->data);
+        self::assertNull($alert->data->status);
+        self::assertNotNull($alert->organization);
+        self::assertNull($alert->organization->id);
+
+        $mistyped = '{"data":"oops","organization":null,"webhook_type":"alert.test"}';
+        $alert = AlertWebhook::verify($mistyped, self::headers($mistyped), self::SECRET, now: self::NOW);
+        self::assertNull($alert->data);
+        self::assertNull($alert->organization);
+
+        // Large numbers elsewhere stay lossless.
+        $big = '{"data":{"event":"x","value":99999999999999999999999},"webhook_type":"alert.test"}';
+        $alert = AlertWebhook::verify($big, self::headers($big), self::SECRET, now: self::NOW);
+        self::assertSame('99999999999999999999999', $alert->data?->get('value'));
+
+        // The next fromPayload() call is not affected by an earlier verify().
+        self::assertNotNull(Alert::fromPayload(['webhook_type' => AlertType::TEST, 'data' => []])->data);
+    }
+
+    public function testAnEmptySignatureNextToAValidOneIsARepeatedHeader(): void
+    {
+        $signature = self::sign(self::TEST_BODY);
+        foreach ([['', $signature], [$signature, ''], [$signature, $signature]] as $values) {
+            $headers = ['X-Timestamp' => (string) self::TIMESTAMP, 'X-Signature-V2' => $values];
+            self::assertRejected(WebhookVerificationException::INVALID_SIGNATURE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, now: self::NOW));
+        }
+        $headers = ['X-Timestamp' => (string) self::TIMESTAMP, 'X-Signature-V2' => ['', '']];
+        self::assertRejected(WebhookVerificationException::MISSING_SIGNATURE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, now: self::NOW));
+    }
+
+    public function testTheTimestampRangeIsThePlatformIntegerLimit(): void
+    {
+        $max = (string) \PHP_INT_MAX;
+        foreach (['1000000000000000000', $max] as $timestamp) {
+            $headers = ['X-Timestamp' => $timestamp, 'X-Signature-V2' => hash_hmac('sha256', $timestamp . '.' . self::TEST_BODY, self::SECRET)];
+            self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 0, now: (int) $timestamp));
+        }
+
+        // One more than the largest integer is never within tolerance.
+        $tooLarge = \PHP_INT_SIZE >= 8 ? '9223372036854775808' : '2147483648';
+        $headers = ['X-Timestamp' => $tooLarge, 'X-Signature-V2' => hash_hmac('sha256', $tooLarge . '.' . self::TEST_BODY, self::SECRET)];
+        self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
+
+        // Distances that do not fit an integer do not overflow.
+        $headers = ['X-Timestamp' => $max, 'X-Signature-V2' => hash_hmac('sha256', $max . '.' . self::TEST_BODY, self::SECRET)];
+        self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MIN));
+        $headers = ['X-Timestamp' => '0', 'X-Signature-V2' => hash_hmac('sha256', '0.' . self::TEST_BODY, self::SECRET)];
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 5, now: -5));
+        self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 4, now: -5));
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
     }
 
     public function testHeadersInAnyShape(): void
@@ -481,7 +540,7 @@ final class AlertWebhookTest extends TestCase
     public function testTheClientsWebhooksResourceVerifiesAlerts(): void
     {
         $http = new MockHttpClient();
-        $didit = new DiditClient(apiKey: 'sk_test_alerts', httpClient: $http, requestFactory: new HttpFactory(), streamFactory: new HttpFactory());
+        $didit = new DiditClient(apiKey: 'sk_test_' . bin2hex(random_bytes(16)), httpClient: $http, requestFactory: new HttpFactory(), streamFactory: new HttpFactory());
 
         self::assertInstanceOf(TestAlert::class, $didit->webhooks->verifyAlert(self::TEST_BODY, self::headers(self::TEST_BODY), self::SECRET, now: self::NOW));
         $headers = self::headers(self::TEST_BODY . ' ');
