@@ -21,7 +21,7 @@ final class WebhookPropertiesTest extends TestCase
     {
         for ($seed = 0; $seed < 64; ++$seed) {
             $bytes = hash('sha256', (string) $seed, true);
-            $secret = hash('sha256', 'key-' . $seed, true);
+            $secret = 'whsec_test_' . substr(hash('sha256', 'key-' . $seed), 0, 32);
             $now = (\ord($bytes[0]) << 8) + \ord($bytes[1]);
             $window = \ord($bytes[2]);
             // A BMP scalar outside the surrogate range, encoded directly as UTF-8.
@@ -65,7 +65,7 @@ final class WebhookPropertiesTest extends TestCase
     public function testEverySingleBitChangeToRawMessageDigestOrKeyIsRejected(): void
     {
         $raw = '{"timestamp":0,"extra":"é水"}';
-        $secret = hash('sha256', 'test mutation domain', true);
+        $secret = 'whsec_test_' . substr(hash('sha256', 'test mutation domain'), 0, 32);
         $digest = hash_hmac('sha256', $raw, $secret, true);
         self::assertSame(0, Webhook::verify($raw, ['X-Signature' => bin2hex($digest)], $secret, 0, now: 0)->timestamp);
 
@@ -98,7 +98,7 @@ final class WebhookPropertiesTest extends TestCase
     {
         $raw = '{"extra":"é水","timestamp":0}';
         $canonical = CanonicalJson::canonicalize($raw);
-        $secret = hash('sha256', 'test v2 mutation domain', true);
+        $secret = 'whsec_test_' . substr(hash('sha256', 'test v2 mutation domain'), 0, 32);
         $digest = hash_hmac('sha256', $canonical, $secret, true);
         $decoded = json_decode($raw, false, 512, \JSON_THROW_ON_ERROR);
 

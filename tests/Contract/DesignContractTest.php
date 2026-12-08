@@ -20,6 +20,8 @@ use Didit\Exception\PermissionDeniedException;
 use Didit\Exception\RateLimitException;
 use Didit\Exception\UnprocessableEntityException;
 use Didit\Exception\WebhookVerificationException;
+use Didit\Tests\Authentication\Support\TestIssuer;
+use Didit\Tests\Support\TestClient;
 use Didit\Version;
 use Didit\Webhooks\Event;
 use Didit\Webhooks\Events\UnknownEvent;
@@ -100,9 +102,30 @@ final class DesignContractTest extends TestCase
         self::assertSame('X-Timestamp', $webhookConstants['HEADER_TIMESTAMP'] ?? null);
         self::assertSame(300, $webhookConstants['DEFAULT_TOLERANCE'] ?? null);
 
-        $source = file_get_contents(self::repoPath('src/Webhooks/Webhook.php'));
-        self::assertIsString($source);
-        self::assertStringContainsString('hash_equals(', $source);
+        $method = new \ReflectionMethod(Webhook::class, 'findMatch');
+        $file = $method->getFileName();
+        $start = $method->getStartLine();
+        $end = $method->getEndLine();
+        self::assertIsString($file);
+        self::assertIsInt($start);
+        self::assertIsInt($end);
+        $lines = file($file);
+        self::assertIsArray($lines);
+        $methodSource = implode('', \array_slice($lines, $start - 1, $end - $start + 1));
+        $tokens = [];
+        foreach (token_get_all("<?php\n" . $methodSource) as $token) {
+            if (\is_array($token) && \in_array($token[0], [\T_OPEN_TAG, \T_WHITESPACE, \T_COMMENT, \T_DOC_COMMENT], true)) {
+                continue;
+            }
+            $tokens[] = \is_array($token) ? $token[1] : $token;
+        }
+        $hashEqualsIndex = array_search('hash_equals', $tokens, true);
+        self::assertIsInt($hashEqualsIndex, 'Webhook::findMatch() must call hash_equals()');
+        self::assertSame(
+            ['if', '(', 'hash_equals', '(', '$hmac', ',', '$candidate', ')', ')', '{', 'return', '$name', ';', '}'],
+            \array_slice($tokens, max(0, $hashEqualsIndex - 2), 14),
+            'Webhook::findMatch() must compare the computed HMAC and candidate signature with hash_equals()',
+        );
 
         $constants = (new \ReflectionClass(EventType::class))->getConstants();
         self::assertNotEmpty($constants);
@@ -119,9 +142,14 @@ final class DesignContractTest extends TestCase
         self::assertSame($expected, Requester::userAgent());
         self::assertMatchesRegularExpression('#^didit-php/\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)? \(PHP .+; .+\)$#', Requester::userAgent());
 
-        $authSource = file_get_contents(self::repoPath('src/Authentication/Authentication.php'));
-        self::assertIsString($authSource);
-        self::assertStringContainsString('Requester::userAgent()', $authSource);
+        $core = new TestClient();
+        $core->http->queueJson(200, []);
+        $core->client()->billing->retrieveBalance();
+        self::assertSame($expected, $core->http->lastRequest()->getHeaderLine('User-Agent'));
+
+        $issuer = new TestIssuer();
+        $issuer->auth()->discovery();
+        self::assertSame($expected, $issuer->http->last()->getHeaderLine('User-Agent'));
     }
 
     public function testGeneratedFilesCarryMarkersAndOmitInternalFields(): void
@@ -165,6 +193,14 @@ final class DesignContractTest extends TestCase
 
         self::assertSame("See [AGENTS.md](AGENTS.md).\n", $claude);
         self::assertLessThanOrEqual(1500, \strlen($agents));
+
+        $composerRaw = file_get_contents(self::repoPath('composer.json'));
+        self::assertIsString($composerRaw);
+        $composer = json_decode($composerRaw, true, 512, \JSON_THROW_ON_ERROR);
+        self::assertIsArray($composer);
+        self::assertIsArray($composer['scripts'] ?? null);
+        self::assertSame('phpunit --testsuite unit', $composer['scripts']['test'] ?? null);
+        self::assertSame('phpunit --testsuite live', $composer['scripts']['test:live'] ?? null);
     }
 
     private static function repoPath(string $relative): string
