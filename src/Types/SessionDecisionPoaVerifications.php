@@ -28,7 +28,14 @@ final class SessionDecisionPoaVerifications extends BaseModel
     /** URL of the proof of address document. */
     public readonly ?string $documentFile;
 
-    /** Two-letter country code of the issuing state. */
+    /**
+     * Country that issued the document, ISO 3166-1 alpha-3 (e.g. `TUR`). For a government-issued document
+     * whose issuer names a single country's government, it is that country even when the holder's address
+     * is abroad. Otherwise, including when the issuer names no single country or its country cannot be
+     * determined, it is the country of the address on the document, or the country of a known issuer when
+     * the address country cannot be read. The holder's country of residence is
+     * `poa_parsed_address.country`.
+     */
     public readonly ?string $issuingState;
 
     /** Type of proof of address document. */
