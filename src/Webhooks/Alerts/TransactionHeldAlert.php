@@ -8,8 +8,6 @@ use Didit\Webhooks\Alert;
 
 /**
  * `alert.transaction.held`: transaction monitoring rules flagged a transaction for review.
- *
- * @extends Alert<AlertData>
  */
 final class TransactionHeldAlert extends Alert
 {

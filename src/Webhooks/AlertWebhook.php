@@ -22,14 +22,13 @@ use Psr\Http\Message\MessageInterface;
  * Alert webhooks are not signed like verification webhooks, so
  * {@see Webhook::verify()} does not accept them and this class accepts nothing
  * else. Rules, in order:
- * 1. `X-Timestamp`, exactly as received, must be unix seconds (ASCII digits
- *    only) within `$tolerance` seconds of now.
- * 2. `X-Signature-V2`, exactly as received, must be 64 lowercase hex
- *    characters equal to the HMAC-SHA256 of `X-Timestamp`, a period and the
- *    raw body, keyed with the destination's full signing secret (including
- *    its `whsec_` prefix), compared in constant time.
- * 3. Only then is the body parsed; it must be a JSON object with a string
- *    `webhook_type`.
+ * 1. `X-Timestamp` must be unix seconds within `$tolerance` seconds of now.
+ * 2. `X-Signature-V2` must be the lowercase hex HMAC-SHA256 of
+ *    `X-Timestamp`, a period and the raw body, keyed with the destination's
+ *    full signing secret (including its `whsec_` prefix). It is compared in
+ *    constant time, and only values made of exactly 64 lowercase hex
+ *    characters are compared at all.
+ * 3. Only then is the body parsed; it must be a JSON object.
  */
 final class AlertWebhook
 {
@@ -59,8 +58,6 @@ final class AlertWebhook
      * @param array<string, string|list<string>>|MessageInterface $headers
      * @param string|array<string> $secret
      *
-     * @return Alert<Alerts\AlertData>
-     *
      * @throws WebhookVerificationException when the delivery fails verification; `reason` says why
      * @throws ConfigurationException when the secret is empty or the tolerance negative
      */
@@ -75,55 +72,43 @@ final class AlertWebhook
         WebhookSupport::checkTolerance($tolerance);
         $headerValues = WebhookSupport::normalizeHeaders($headers);
 
-        // Both headers are checked exactly as received: no trimming, no
-        // comma-separated lists, and a repeated header is rejected.
-        $timestamps = $headerValues[WebhookSupport::lowerAscii(self::HEADER_TIMESTAMP)] ?? [];
-        $timestamp = 1 === \count($timestamps) ? $timestamps[0] : null;
-        if (null === $timestamp || 1 !== preg_match('/^[0-9]+$/D', $timestamp)) {
+        $timestamp = WebhookSupport::headerValues($headerValues, self::HEADER_TIMESTAMP)[0] ?? null;
+        if (null === $timestamp || 1 !== preg_match('/^[0-9]{1,18}$/D', $timestamp)) {
             throw new WebhookVerificationException(
                 WebhookVerificationException::MISSING_TIMESTAMP,
                 'The alert has no X-Timestamp header in unix seconds.',
             );
         }
         $now ??= time();
-        if (!self::withinTolerance($timestamp, $now, $tolerance)) {
+        if (abs($now - (int) $timestamp) > $tolerance) {
             throw new WebhookVerificationException(
                 WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE,
                 \sprintf('The alert\'s X-Timestamp is more than %d seconds away from now: a delayed or replayed delivery, or a server clock that is off.', $tolerance),
             );
         }
 
-        $signatures = array_values(array_filter(
-            $headerValues[WebhookSupport::lowerAscii(self::HEADER_SIGNATURE_V2)] ?? [],
-            static fn (string $value): bool => '' !== $value,
-        ));
-        if ([] === $signatures) {
+        if ([] === WebhookSupport::headerValues($headerValues, self::HEADER_SIGNATURE_V2)) {
             throw new WebhookVerificationException(
                 WebhookVerificationException::MISSING_SIGNATURE,
                 'The alert has no X-Signature-V2 header.',
             );
         }
-        $invalid = new WebhookVerificationException(
-            WebhookVerificationException::INVALID_SIGNATURE,
-            'The alert\'s X-Signature-V2 does not match the secret: check that it is the Alert webhook destination\'s full secret, including "whsec_", and that the body reaches verifyAlert() unmodified.',
-        );
-        if (1 !== \count($signatures) || 1 !== preg_match('/^[0-9a-f]{64}$/D', $signatures[0])) {
-            throw $invalid;
-        }
-        $signature = $signatures[0];
-
+        $candidates = WebhookSupport::signatureCandidates($headerValues, self::HEADER_SIGNATURE_V2);
+        $message = $timestamp . '.' . $rawBody;
         $matched = false;
         foreach ($secrets as $key) {
-            // Streamed into the HMAC, so the body is never copied.
-            $context = hash_init('sha256', \HASH_HMAC, $key);
-            hash_update($context, $timestamp . '.');
-            hash_update($context, $rawBody);
-            if (hash_equals(hash_final($context), $signature)) {
-                $matched = true;
+            $expected = hash_hmac('sha256', $message, $key);
+            foreach ($candidates as $candidate) {
+                if (hash_equals($expected, $candidate)) {
+                    $matched = true;
+                }
             }
         }
         if (!$matched) {
-            throw $invalid;
+            throw new WebhookVerificationException(
+                WebhookVerificationException::INVALID_SIGNATURE,
+                'The alert\'s X-Signature-V2 does not match the secret: check that it is the Alert webhook destination\'s full secret, including "whsec_", and that the body reaches verifyAlert() unmodified.',
+            );
         }
 
         try {
@@ -131,28 +116,14 @@ final class AlertWebhook
         } catch (\JsonException) {
             $payload = null;
         }
-        if (!\is_array($payload) || !str_starts_with(ltrim($rawBody, " \t\n\r"), '{') || !\is_string($payload['webhook_type'] ?? null)) {
+        if (!\is_array($payload) || !str_starts_with(ltrim($rawBody, " \t\n\r"), '{')) {
             throw new WebhookVerificationException(
                 WebhookVerificationException::INVALID_PAYLOAD,
-                'The alert body is not a JSON object with a string webhook_type.',
+                'The alert body is not a JSON object.',
             );
         }
 
         /** @var array<string, mixed> $payload */
         return Alert::fromPayload($payload);
-    }
-
-    /**
-     * Whether `|now - timestamp| <= tolerance`, for a timestamp of any number
-     * of digits: one too long for an integer is always out of tolerance.
-     */
-    private static function withinTolerance(string $timestamp, int $now, int $tolerance): bool
-    {
-        $digits = ltrim($timestamp, '0');
-        if (\strlen($digits) > 18) {
-            return false;
-        }
-
-        return abs($now - (int) $digits) <= $tolerance;
     }
 }

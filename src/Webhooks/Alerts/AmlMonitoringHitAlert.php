@@ -8,8 +8,6 @@ use Didit\Webhooks\Alert;
 
 /**
  * `alert.aml.monitoring_hit`: ongoing AML monitoring found a new hit.
- *
- * @extends Alert<AlertData>
  */
 final class AmlMonitoringHitAlert extends Alert
 {
