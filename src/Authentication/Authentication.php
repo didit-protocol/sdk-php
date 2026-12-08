@@ -8,6 +8,7 @@ use Didit\Core\HttpTransport;
 use Didit\Core\Hydrate;
 use Didit\Core\NoContent;
 use Didit\Core\RawResponse;
+use Didit\Core\Requester;
 use Didit\Core\StructuredRedaction;
 use Didit\Exception\ApiConnectionException;
 use Didit\Exception\ApiStatusException;
@@ -811,7 +812,7 @@ final class Authentication
     {
         $request = $this->requestFactory()->createRequest($method, $url)
             ->withHeader('Accept', 'application/json')
-            ->withHeader('User-Agent', \sprintf('didit-php/%s (PHP %s; %s)', Version::VERSION, \PHP_VERSION, \PHP_OS_FAMILY))
+            ->withHeader('User-Agent', Requester::userAgent())
             ->withHeader('X-Didit-Client', 'php/' . Version::VERSION);
         if (null !== $accessToken) {
             $request = $request->withHeader('Authorization', 'Bearer ' . $accessToken);
