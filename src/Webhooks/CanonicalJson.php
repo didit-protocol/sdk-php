@@ -169,9 +169,7 @@ final class CanonicalJson
             case '[':
                 return $this->parseArray();
             case '"':
-                $string = $this->parseString();
-
-                return [self::encodeString($string), $string];
+                return $this->parseStringValue();
             case 't':
                 $this->expectLiteral('true');
 
@@ -267,14 +265,41 @@ final class CanonicalJson
         return ['[' . implode(',', $canonical) . ']', $value];
     }
 
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function parseStringValue(): array
+    {
+        $start = $this->pos;
+        ++$this->pos;
+        $run = strcspn($this->json, self::STRING_STOP, $this->pos);
+        $end = $this->pos + $run;
+        if ($end < $this->length && '"' === $this->json[$end]) {
+            $value = substr($this->json, $this->pos, $run);
+            $this->pos = $end + 1;
+
+            return [substr($this->json, $start, $run + 2), $value];
+        }
+        $this->pos = $start;
+        $value = $this->parseString();
+
+        return [self::encodeString($value), $value];
+    }
+
     private function parseString(): string
     {
         ++$this->pos;
-        $out = '';
+        $run = strcspn($this->json, self::STRING_STOP, $this->pos);
+        $end = $this->pos + $run;
+        if ($end < $this->length && '"' === $this->json[$end]) {
+            $out = substr($this->json, $this->pos, $run);
+            $this->pos = $end + 1;
+
+            return $out;
+        }
+        $out = substr($this->json, $this->pos, $run);
+        $this->pos = $end;
         while (true) {
-            $run = strcspn($this->json, self::STRING_STOP, $this->pos);
-            $out .= substr($this->json, $this->pos, $run);
-            $this->pos += $run;
             if ($this->pos >= $this->length) {
                 throw $this->syntaxError('unterminated string');
             }
@@ -301,6 +326,11 @@ final class CanonicalJson
                 'u' => $this->parseUnicodeEscape(),
                 default => throw $this->syntaxError('invalid escape sequence'),
             };
+            $run = strcspn($this->json, self::STRING_STOP, $this->pos);
+            if ($run > 0) {
+                $out .= substr($this->json, $this->pos, $run);
+                $this->pos += $run;
+            }
         }
     }
 
