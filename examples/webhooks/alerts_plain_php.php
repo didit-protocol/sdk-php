@@ -73,7 +73,7 @@ function readAlertBody(): ?string
     if (is_numeric($length) && (int) $length > MAX_ALERT_BODY_BYTES) {
         return null;
     }
-    $input = fopen('php://input', 'rb');
+    $input = fopen('php://input', 'r');
     if (false === $input) {
         return '';
     }

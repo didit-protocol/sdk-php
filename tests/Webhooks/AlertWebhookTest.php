@@ -7,6 +7,7 @@ namespace Didit\Tests\Webhooks;
 use Didit\DiditClient;
 use Didit\Exception\ConfigurationException;
 use Didit\Exception\WebhookVerificationException;
+use Didit\Tests\Support\MockHttpClient;
 use Didit\Webhooks\Alert;
 use Didit\Webhooks\Alerts\AlertData;
 use Didit\Webhooks\Alerts\AmlMonitoringHitAlert;
@@ -27,7 +28,6 @@ use Didit\Webhooks\Alerts\WebhookDeliveryFailingAlert;
 use Didit\Webhooks\AlertType;
 use Didit\Webhooks\AlertWebhook;
 use Didit\Webhooks\Webhook;
-use Didit\Tests\Support\MockHttpClient;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -107,7 +107,7 @@ final class AlertWebhookTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{string, class-string<Alert>}>
+     * @return iterable<string, array{string, class-string<Alert<AlertData>>}>
      */
     public static function publishedExamples(): iterable
     {
@@ -117,7 +117,7 @@ final class AlertWebhookTest extends TestCase
     }
 
     /**
-     * @param class-string<Alert> $class
+     * @param class-string<Alert<AlertData>> $class
      */
     #[DataProvider('publishedExamples')]
     public function testEveryPublishedExampleVerifiesAsItsTypedAlert(string $body, string $class): void
