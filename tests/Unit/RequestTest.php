@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Didit\Tests\Unit;
 
+use Didit\Core\Json;
 use Didit\Exception\ConfigurationException;
 use Didit\RequestOptions;
 use Didit\Tests\Support\Http;
@@ -231,6 +232,37 @@ final class RequestTest extends TestCase
         self::assertSame('{"workflow_id":"wf","vendor_data":"café/42","metadata":{},"contact_details":{"email":"a@example.com"}}', (string) $request->getBody());
     }
 
+    public function testJsonBodyEncodingPreservesCallerOwnedReferences(): void
+    {
+        $this->support->http->queueJson(201, ['session_id' => 's']);
+        $originalWhen = new \DateTimeImmutable('2026-03-01T12:00:00+02:00');
+        $when = $originalWhen;
+        $empty = [];
+        $payload = [
+            'workflow_id' => 'wf',
+            'metadata' => ['note' => 'keep', 'at' => &$when, 'after' => 'scalar'],
+            'sign' => ['field_values' => &$empty, 'documents' => &$empty],
+        ];
+        $this->support->client()->sessions->create($payload);
+
+        self::assertSame(
+            '{"workflow_id":"wf","metadata":{"note":"keep","at":"2026-03-01T12:00:00+02:00","after":"scalar"},"sign":{"field_values":{},"documents":[]}}',
+            (string) $this->support->http->lastRequest()->getBody(),
+        );
+        self::assertSame($originalWhen, self::runtimeValue($when));
+        self::assertSame($originalWhen, self::runtimeValue($payload['metadata']['at']));
+        self::assertSame([], self::runtimeValue($empty));
+        self::assertSame([], self::runtimeValue($payload['sign']['field_values']));
+        self::assertSame([], self::runtimeValue($payload['sign']['documents']));
+
+        $shared = [];
+        self::assertSame(
+            '{"obj":{},"list":[]}',
+            Json::encode(['obj' => &$shared, 'list' => &$shared], ['o', ['obj' => ['o'], 'list' => ['l']]]),
+        );
+        self::assertSame([], self::runtimeValue($shared));
+    }
+
     public function testDateTimesAreSentAsIso8601(): void
     {
         $this->support->http->queueJson(201, []);
@@ -278,5 +310,10 @@ final class RequestTest extends TestCase
         self::assertSame('req_123', $decision->rawResponse()?->requestId);
         self::assertSame(200, $decision->rawResponse()->status);
         self::assertSame('application/json', $decision->rawResponse()->header('content-type'));
+    }
+
+    private static function runtimeValue(mixed $value): mixed
+    {
+        return $value;
     }
 }
