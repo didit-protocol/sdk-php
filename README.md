@@ -269,14 +269,15 @@ try {
 }
 
 match (true) {
-    $alert instanceof Alerts\ServiceDegradedAlert => page($alert->serviceStatus->serviceName, $alert->serviceStatus->status),
-    $alert instanceof Alerts\BillingAutorefillFailedAlert => notifyBilling($alert->paused),
+    $alert instanceof Alerts\ServiceDegradedAlert => page($alert->data?->serviceName, $alert->data?->status),
+    $alert instanceof Alerts\BillingAutorefillFailedAlert => notifyBilling($alert->data?->paused),
     default => record($alert->webhookType, $alert->title, $alert->url),   // includes Alerts\UnknownAlert
 };
 ```
 
-- `X-Timestamp` must be within `tolerance` seconds (default 300). It is checked before the signature, and the body is parsed only after the signature matches.
-- `X-Signature-V2` must be the hex HMAC-SHA256 of `X-Timestamp`, a period and the raw body, under the full secret. It is compared in constant time.
+- Both headers are checked exactly as received, without trimming. `X-Timestamp` must be unix seconds (digits only) within `tolerance` seconds (default 300); it is checked before the signature.
+- `X-Signature-V2` must be 64 lowercase hex characters equal to the HMAC-SHA256 of `X-Timestamp`, a period and the raw body, under the full secret, compared in constant time. The body is parsed only after it matches.
+- `$alert->data` has each type's class: `BillingAutorefillFailedAlertData` (adds `paused`) on `BillingAutorefillFailedAlert`, `ServiceStatusAlertData` (the incident) on the two service alerts, `AlertData` (`event`, `label`, `value`) otherwise. `organization` and `data` are null when missing or not an object.
 - Alerts: `VerificationInReviewAlert`, `BusinessVerificationInReviewAlert`, `TransactionHeldAlert`, `AmlMonitoringHitAlert`, `BillingLowBalanceAlert`, `BillingBankConnectionsEndingAlert`, `BillingAutorefillFailedAlert`, `BillingBackupCardChargedAlert`, `WebhookDeliveryFailingAlert`, `ServiceDegradedAlert`, `ServiceRecoveredAlert`, `TestAlert` and `UnknownAlert`, all in `Didit\Webhooks\Alerts`. Every alert reads `alertId` (the same on every retry: use it to ignore duplicates), `severity`, `organization`, `title`, `subtitle`, `data` and `url`; unknown fields and `data` keys stay readable through `toArray()` and array access.
 - A plain PHP alert receiver is in [examples/webhooks/alerts_plain_php.php](examples/webhooks/alerts_plain_php.php).
 
