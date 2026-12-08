@@ -101,9 +101,10 @@ final class ErrorsTest extends TestCase
         self::assertNull($e->requestId);
     }
 
-    public function testTruncatedJsonWithAnEscapedCredentialProducesARedactedStatusError(): void
+    public function testTruncatedJsonWithAnEscapedCredentialOmitsUndecodableDetail(): void
     {
-        $key = 'test/' . bin2hex(random_bytes(8));
+        $token = bin2hex(random_bytes(8));
+        $key = 'test/' . $token . '/é';
         $client = $this->support->client(TestClient::options(apiKey: $key));
         $body = json_encode(['detail' => $key, 'extra' => 'text'], \JSON_THROW_ON_ERROR);
         $firstCut = \strlen('{"detail":') + \strlen(json_encode($key, \JSON_THROW_ON_ERROR));
@@ -111,15 +112,33 @@ final class ErrorsTest extends TestCase
             $this->support->http->queue(400, substr($body, 0, $length));
             $e = self::statusError(static fn () => $client->sessions->retrieveDecision('abc'));
             self::assertInstanceOf(BadRequestException::class, $e);
-            self::assertStringContainsString('[redacted]', $e->getMessage());
-            self::assertStringNotContainsString(substr($key, 5), $e->getMessage());
+            self::assertSame('HTTP 400 Bad Request', $e->getMessage());
+            self::assertStringNotContainsString($token, $e->getMessage());
+        }
+
+        // Spellings PHP's json_encode() never produces: escaped slash + uppercase \u00E9,
+        // ASCII \uXXXX escape, and malformed application/json with a non-brace prefix.
+        $nonPhpSpellings = [
+            ['{"detail":"test\\/' . $token . '\\/\\u00E9"', []],
+            ['{"detail":"\\u0074est\\/' . $token . '\\/\\u00E9"', []],
+            ['error: {"detail":"test\\/' . $token . '\\/\\u00E9"', ['Content-Type' => 'application/json; charset=utf-8']],
+        ];
+        foreach ($nonPhpSpellings as [$rawBody, $headers]) {
+            $this->support->http->queue(400, $rawBody, $headers);
+            $e = self::statusError(static fn () => $client->sessions->retrieveDecision('abc'));
+            self::assertInstanceOf(BadRequestException::class, $e);
+            self::assertSame('HTTP 400 Bad Request', $e->getMessage());
+            self::assertStringNotContainsString($token, $e->getMessage());
+            self::assertStringNotContainsString('00E9', $e->getMessage());
         }
     }
 
     public function testMalformedAndBinaryErrorBodiesProduceTypedExceptionsWithoutLeakingSecrets(): void
     {
-        $key = 'didit_secret_' . bin2hex(random_bytes(8)) . '/é';
+        $token = bin2hex(random_bytes(8));
+        $key = 'didit_secret_' . $token . '/é';
         $escapedKey = substr(json_encode($key, \JSON_THROW_ON_ERROR), 1, -1);
+        $uppercaseEscapedKey = 'didit_secret_' . $token . '\\/\\u00E9';
         $client = $this->support->client(TestClient::options(apiKey: $key, maxRetries: 0));
         $statusMap = [
             400 => BadRequestException::class,
@@ -134,20 +153,27 @@ final class ErrorsTest extends TestCase
             503 => InternalServerException::class,
         ];
         $malformedBodies = [
-            '{"detail":"' . $key . '"',
-            '{"detail":"' . $escapedKey . '"',
-            "\xff\xfe" . $key . "\x00truncated",
-            '<html><body>' . str_repeat('x', 475) . $key . '</body></html>',
-            '{"nested":{"secret":"' . $key . '"}}',
+            ['{"detail":"' . $key . '"', false],
+            ['{"detail":"' . $escapedKey . '"', false],
+            ['{"detail":"' . $uppercaseEscapedKey . '"', false],
+            ["\xff\xfe" . $key . "\x00truncated", true],
+            ['<html><body>' . str_repeat('x', 475) . $key . '</body></html>', true],
+            ['{"nested":{"secret":"' . $key . '"}}', true],
         ];
         foreach ($statusMap as $status => $expectedClass) {
-            foreach ($malformedBodies as $rawBody) {
+            foreach ($malformedBodies as [$rawBody, $expectsRedactedDetail]) {
                 $this->support->http->queue($status, $rawBody);
                 $e = self::statusError(static fn () => $client->sessions->retrieveDecision('abc'));
                 self::assertSame($expectedClass, $e::class, "status {$status}");
                 self::assertStringNotContainsString($key, $e->getMessage());
                 self::assertStringNotContainsString($escapedKey, $e->getMessage());
-                self::assertStringContainsString('[redacted]', $e->getMessage());
+                self::assertStringNotContainsString($uppercaseEscapedKey, $e->getMessage());
+                self::assertStringNotContainsString($token, $e->getMessage());
+                if ($expectsRedactedDetail) {
+                    self::assertStringContainsString('[redacted]', $e->getMessage());
+                } else {
+                    self::assertStringNotContainsString('detail', $e->getMessage());
+                }
             }
         }
     }
