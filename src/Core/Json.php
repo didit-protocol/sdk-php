@@ -51,20 +51,38 @@ final class Json
             return $value;
         }
         $kind = \is_array($hint) ? ($hint[0] ?? null) : null;
-        $children = \is_array($hint) ? ($hint[1] ?? null) : null;
-        if ([] === $value && ('o' === $kind || 'm' === $kind)) {
-            return new \stdClass();
+        if ([] === $value) {
+            return 'o' === $kind || 'm' === $kind ? new \stdClass() : $value;
         }
-        $out = [];
+        $children = \is_array($hint) ? ($hint[1] ?? null) : null;
+        $objectHints = 'o' === $kind && \is_array($children) ? $children : null;
+        $sharedHint = 'l' === $kind || 'm' === $kind ? $children : null;
+        $out = null;
         foreach ($value as $key => $item) {
-            $childHint = match ($kind) {
-                'o' => \is_array($children) ? ($children[$key] ?? null) : null,
-                'l', 'm' => $children,
-                default => null,
-            };
-            $out[$key] = self::prepare($item, $childHint);
+            if (null === $item || \is_scalar($item)) {
+                if (null !== $out) {
+                    $out[$key] = $item;
+                }
+                continue;
+            }
+            $childHint = null !== $objectHints ? ($objectHints[$key] ?? null) : $sharedHint;
+            $prepared = self::prepare($item, $childHint);
+            if ($prepared !== $item) {
+                if (null === $out) {
+                    $out = [];
+                    foreach ($value as $prevKey => $prevItem) {
+                        if ($prevKey === $key) {
+                            break;
+                        }
+                        $out[$prevKey] = $prevItem;
+                    }
+                }
+                $out[$key] = $prepared;
+            } elseif (null !== $out) {
+                $out[$key] = $item;
+            }
         }
 
-        return $out;
+        return $out ?? $value;
     }
 }

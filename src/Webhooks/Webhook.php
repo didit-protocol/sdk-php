@@ -99,22 +99,32 @@ final class Webhook
     ): Event {
         $secrets = WebhookSupport::secrets($secret);
         WebhookSupport::checkTolerance($tolerance);
-        [$canonical, $payload] = CanonicalJson::parse($rawBody);
-        if (!str_starts_with($canonical, '{') || !\is_array($payload)) {
-            throw new WebhookVerificationException(
-                WebhookVerificationException::INVALID_PAYLOAD,
-                'The webhook body is not a JSON object.',
-            );
+        $headerValues = WebhookSupport::normalizeHeaders($headers);
+        $hasRaw = [] !== WebhookSupport::signatureCandidates($headerValues, self::HEADER_SIGNATURE);
+        $hasV2 = [] !== WebhookSupport::signatureCandidates($headerValues, self::HEADER_SIGNATURE_V2)
+            || [] !== WebhookSupport::signatureCandidates($headerValues, self::HEADER_SIGNATURE_V2_PREVIOUS);
+
+        if (!$hasRaw && $hasV2) {
+            [$canonical, $payload] = CanonicalJson::parse($rawBody);
+            if (!str_starts_with($canonical, '{') || !\is_array($payload)) {
+                throw new WebhookVerificationException(
+                    WebhookVerificationException::INVALID_PAYLOAD,
+                    'The webhook body is not a JSON object.',
+                );
+            }
+        } else {
+            $canonical = null;
+            $payload = self::decodeObject($rawBody);
         }
         /** @var array<string, mixed> $payload */
-        $headerValues = WebhookSupport::normalizeHeaders($headers);
         self::checkTimestamp($payload, $headerValues, $tolerance, $now);
 
+        $canonicalSource = $canonical ?? static fn (): string => CanonicalJson::canonicalize($rawBody);
         $signed = [
             self::HEADER_SIGNATURE => $rawBody,
-            self::HEADER_SIGNATURE_V2 => $canonical,
+            self::HEADER_SIGNATURE_V2 => $canonicalSource,
             self::HEADER_SIGNATURE_PREVIOUS => $rawBody,
-            self::HEADER_SIGNATURE_V2_PREVIOUS => $canonical,
+            self::HEADER_SIGNATURE_V2_PREVIOUS => $canonicalSource,
         ];
         if ($allowSimple) {
             $simple = self::simpleMessage($payload);
@@ -211,7 +221,10 @@ final class Webhook
             );
         }
         $now ??= time();
-        if (abs($now - $timestamp) > $tolerance) {
+        $outOfTolerance = $timestamp > $now
+            ? ($timestamp >= 0 ? $timestamp - $tolerance > $now : $timestamp - $now > $tolerance)
+            : ($now >= 0 ? $now - $tolerance > $timestamp : $now - $timestamp > $tolerance);
+        if ($outOfTolerance) {
             throw new WebhookVerificationException(
                 WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE,
                 \sprintf('The webhook timestamp is more than %d seconds away from now: a delayed or replayed delivery, or a server clock that is off.', $tolerance),
@@ -220,29 +233,67 @@ final class Webhook
     }
 
     /**
+     * Decodes a raw JSON object with PHP's C parser when canonicalization can
+     * be deferred or skipped.
+     *
+     * @return array<string, mixed>
+     */
+    private static function decodeObject(string $rawBody): array
+    {
+        $offset = strspn($rawBody, " \t\n\r");
+        if ($offset >= \strlen($rawBody) || '{' !== $rawBody[$offset]) {
+            throw new WebhookVerificationException(
+                WebhookVerificationException::INVALID_PAYLOAD,
+                'The webhook body is not a JSON object.',
+            );
+        }
+        try {
+            $payload = json_decode($rawBody, true, 513, \JSON_THROW_ON_ERROR | \JSON_BIGINT_AS_STRING);
+        } catch (\JsonException $e) {
+            throw new WebhookVerificationException(
+                WebhookVerificationException::INVALID_PAYLOAD,
+                'The webhook body is not valid JSON: ' . $e->getMessage(),
+            );
+        }
+        if (!\is_array($payload)) {
+            throw new WebhookVerificationException(
+                WebhookVerificationException::INVALID_PAYLOAD,
+                'The webhook body is not a JSON object.',
+            );
+        }
+
+        /** @var array<string, mixed> $payload */
+        return $payload;
+    }
+
+    /**
      * The first signature header (in {@see self::SIGNATURE_HEADERS} order)
      * whose value is the HMAC of its signed message under one of the secrets.
      *
      * @param array<string, list<string>> $headers
-     * @param array<string, string|null> $signed header name => signed message (null when it cannot be built)
+     * @param array<string, string|(\Closure(): string)|null> $signed header name => signed message or lazy builder
      * @param list<string> $secrets
      */
     private static function findMatch(array $headers, array $signed, array $secrets): ?string
     {
-        // A header and its -Previous variant sign the same message: compute each HMAC once.
+        // A header and its -Previous variant sign the same message: compute each message and HMAC once.
         /** @var array<string, string> $expected */
         $expected = [];
+        /** @var array<string, string> $messages */
+        $messages = [];
         foreach (self::SIGNATURE_HEADERS as $name) {
-            $message = $signed[$name] ?? null;
-            if (null === $message) {
+            $entry = $signed[$name] ?? null;
+            if (null === $entry) {
                 continue;
             }
             $candidates = WebhookSupport::signatureCandidates($headers, $name);
             if ([] === $candidates) {
                 continue;
             }
+            $family = str_replace('-Previous', '', $name);
+            $message = $messages[$family] ??= $entry instanceof \Closure ? $entry() : $entry;
             foreach ($secrets as $index => $secret) {
-                $cacheKey = str_replace('-Previous', '', $name) . ':' . $index;
+                $cacheKey = $family . ':' . $index;
                 $hmac = $expected[$cacheKey] ??= hash_hmac('sha256', $message, $secret);
                 foreach ($candidates as $candidate) {
                     if (hash_equals($hmac, $candidate)) {

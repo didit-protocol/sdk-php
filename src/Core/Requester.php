@@ -30,6 +30,8 @@ final class Requester
     private const INITIAL_BACKOFF = 0.5;
     private const MAX_BACKOFF = 8.0;
     private const MAX_RETRY_AFTER = 60.0;
+    private const CLIENT_HEADER = 'php/' . Version::VERSION;
+    private const USER_AGENT = 'didit-php/' . Version::VERSION . ' (PHP ' . \PHP_VERSION . '; ' . \PHP_OS_FAMILY . ')';
 
     /** @var \Closure(float): void */
     private readonly \Closure $sleep;
@@ -102,20 +104,17 @@ final class Requester
                 $body[$key] = $value;
             }
         }
-        foreach ($requestOptions->extraQuery ?? [] as $key => $value) {
-            $query[$key] = $value;
+        if (null !== $requestOptions && [] !== $requestOptions->extraQuery) {
+            foreach ($requestOptions->extraQuery as $key => $value) {
+                $query[$key] = $value;
+            }
         }
 
         $this->applyIdempotencyKey($operation->method, $headers, $requestOptions);
 
-        $bodyFactory = null;
-        if ([] !== $operation->bodyTypes || [] !== $body) {
-            $bodyFactory = $this->bodyFactory($operation, $body, $headers);
-        }
+        $url = $this->baseUrl($operation, $options) . $path . ([] === $query ? '' : self::queryString($query));
 
-        $url = $this->baseUrl($operation, $options) . $path . self::queryString($query);
-
-        return $this->send($operation, $url, $path, $headers, $bodyFactory, $options);
+        return $this->send($operation, $url, $path, $headers, [] === $operation->bodyTypes && [] === $body ? null : $body, $options);
     }
 
     /**
@@ -194,18 +193,18 @@ final class Requester
 
     /**
      * @param array<string, string> $operationHeaders
-     * @param (\Closure(): array{string, string})|null $bodyFactory returns [content type, body]
+     * @param array<string, mixed>|null $params body parameters, or null for no request body
      */
-    private function send(Operation $operation, string $url, string $path, array $operationHeaders, ?\Closure $bodyFactory, ClientOptions $options): RawResponse
+    private function send(Operation $operation, string $url, string $path, array $operationHeaders, ?array $params, ClientOptions $options): RawResponse
     {
         $headers = $this->headers($operation, $options, $operationHeaders);
-        $body = null === $bodyFactory ? null : $bodyFactory();
+        $body = null === $params ? null : $this->encodeBody($operation, $params);
         $method = $operation->method;
         $hasKey = isset($headers[self::IDEMPOTENCY_HEADER]);
 
         for ($attempt = 0;; ++$attempt) {
             $request = $this->buildRequest($method, $url, $headers, $body);
-            $started = ($this->now)();
+            $started = null === $this->logger ? 0.0 : ($this->now)();
             try {
                 $psrResponse = $this->transport->send($request, $options->timeout);
             } catch (ApiConnectionException $e) {
@@ -279,6 +278,9 @@ final class Requester
      */
     private function applyIdempotencyKey(string $method, array &$headers, ?RequestOptions $requestOptions): void
     {
+        if ([] === $headers && null === $requestOptions) {
+            return;
+        }
         $key = null;
         foreach ([$headers, $requestOptions->headers ?? []] as $source) {
             foreach ($source as $name => $value) {
@@ -359,6 +361,9 @@ final class Requester
             $pathParams['organization_id'] = $options->organizationId;
             $pathParams['application_id'] = $options->applicationId;
         }
+        if (!str_contains($operation->path, '{')) {
+            return $operation->path;
+        }
 
         return (string) preg_replace_callback('/\{([^}]+)\}/', static function (array $match) use ($pathParams): string {
             $value = $pathParams[$match[1]] ?? null;
@@ -389,8 +394,8 @@ final class Requester
     {
         $headers = [
             'Accept' => $operation->accept,
-            'User-Agent' => self::userAgent(),
-            'X-Didit-Client' => 'php/' . Version::VERSION,
+            'User-Agent' => self::USER_AGENT,
+            'X-Didit-Client' => self::CLIENT_HEADER,
         ];
         foreach ($options->defaultHeaders as $name => $value) {
             // The SDK owns the credential headers, and a client-wide idempotency key is never sent.
@@ -424,7 +429,7 @@ final class Requester
 
     public static function userAgent(): string
     {
-        return \sprintf('didit-php/%s (PHP %s; %s)', Version::VERSION, \PHP_VERSION, \PHP_OS_FAMILY);
+        return self::USER_AGENT;
     }
 
     /**
@@ -448,11 +453,10 @@ final class Requester
 
     /**
      * @param array<string, mixed> $body
-     * @param array<string, string> $headers
      *
-     * @return \Closure(): array{string, string}
+     * @return array{string, string} content type and encoded bytes
      */
-    private function bodyFactory(Operation $operation, array $body, array $headers): \Closure
+    private function encodeBody(Operation $operation, array $body): array
     {
         $types = $operation->bodyTypes;
         $useMultipart = \in_array('multipart', $types, true)
@@ -460,14 +464,12 @@ final class Requester
 
         $hints = $operation->jsonHints;
         if ($useMultipart) {
-            return static function () use ($body, $hints): array {
-                $boundary = 'didit-' . bin2hex(random_bytes(16));
+            $boundary = 'didit-' . bin2hex(random_bytes(16));
 
-                return ['multipart/form-data; boundary=' . $boundary, Multipart::encode($body, $boundary, $hints)];
-            };
+            return ['multipart/form-data; boundary=' . $boundary, Multipart::encode($body, $boundary, $hints)];
         }
 
-        return static fn (): array => ['application/json', Json::encode($body, ['o', $hints])];
+        return ['application/json', Json::encode($body, ['o', $hints])];
     }
 
     /**

@@ -28,6 +28,10 @@ final class HttpTransport
 {
     private readonly ClientInterface $client;
 
+    private ?float $symfonyTimeout = null;
+
+    private ?ClientInterface $symfonyScoped = null;
+
     public function __construct(?ClientInterface $client = null)
     {
         $this->client = $client ?? self::defaultClient();
@@ -56,7 +60,11 @@ final class HttpTransport
             // Psr18Client::withOptions() exists since Symfony 6.2; older clients are used as they are.
             // @phpstan-ignore function.alreadyNarrowedType (always true for the Symfony version installed for development)
             if ($client instanceof \Symfony\Component\HttpClient\Psr18Client && method_exists($client, 'withOptions')) {
-                $client = $client->withOptions(['timeout' => $timeout, 'max_duration' => $timeout, 'max_redirects' => 0]);
+                if ($this->symfonyTimeout !== $timeout || null === $this->symfonyScoped) {
+                    $this->symfonyScoped = $client->withOptions(['timeout' => $timeout, 'max_duration' => $timeout, 'max_redirects' => 0]);
+                    $this->symfonyTimeout = $timeout;
+                }
+                $client = $this->symfonyScoped;
             }
 
             return $client->sendRequest($request);
