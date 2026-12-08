@@ -59,7 +59,7 @@ final class WebhookSupport
         foreach (self::headerValues($headers, $name) as $value) {
             foreach (explode(',', $value) as $part) {
                 $part = trim($part, " \t");
-                if (1 === preg_match('/^[0-9a-f]{64}$/D', $part)) {
+                if (64 === \strlen($part) && 64 === strspn($part, '0123456789abcdef')) {
                     $candidates[] = $part;
                 }
             }

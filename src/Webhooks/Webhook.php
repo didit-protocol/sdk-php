@@ -97,25 +97,12 @@ final class Webhook
         bool $allowSimple = false,
         ?int $now = null,
     ): Event {
-<<<<<<< HEAD
         $secrets = WebhookSupport::secrets($secret);
         WebhookSupport::checkTolerance($tolerance);
-        [$canonical, $payload] = CanonicalJson::parse($rawBody);
-        if (!str_starts_with($canonical, '{') || !\is_array($payload)) {
-            throw new WebhookVerificationException(
-                WebhookVerificationException::INVALID_PAYLOAD,
-                'The webhook body is not a JSON object.',
-            );
-        }
-        /** @var array<string, mixed> $payload */
         $headerValues = WebhookSupport::normalizeHeaders($headers);
-=======
-        $secrets = self::secrets($secret);
-        self::checkTolerance($tolerance);
-        $headerValues = self::normalizeHeaders($headers);
-        $hasRaw = [] !== self::signatureCandidates($headerValues, self::HEADER_SIGNATURE);
-        $hasV2 = [] !== self::signatureCandidates($headerValues, self::HEADER_SIGNATURE_V2)
-            || [] !== self::signatureCandidates($headerValues, self::HEADER_SIGNATURE_V2_PREVIOUS);
+        $hasRaw = [] !== WebhookSupport::signatureCandidates($headerValues, self::HEADER_SIGNATURE);
+        $hasV2 = [] !== WebhookSupport::signatureCandidates($headerValues, self::HEADER_SIGNATURE_V2)
+            || [] !== WebhookSupport::signatureCandidates($headerValues, self::HEADER_SIGNATURE_V2_PREVIOUS);
 
         if (!$hasRaw && $hasV2) {
             [$canonical, $payload] = CanonicalJson::parse($rawBody);
@@ -130,7 +117,6 @@ final class Webhook
             $payload = self::decodeObject($rawBody);
         }
         /** @var array<string, mixed> $payload */
->>>>>>> origin/main
         self::checkTimestamp($payload, $headerValues, $tolerance, $now);
 
         $canonicalSource = $canonical ?? static fn (): string => CanonicalJson::canonicalize($rawBody);
@@ -321,32 +307,6 @@ final class Webhook
     }
 
     /**
-<<<<<<< HEAD
-=======
-     * The well-formed values of a signature header: 64 lowercase hex
-     * characters each. Anything else can never match and is not compared.
-     *
-     * @param array<string, list<string>> $headers
-     *
-     * @return list<string>
-     */
-    private static function signatureCandidates(array $headers, string $name): array
-    {
-        $candidates = [];
-        foreach (self::headerValues($headers, $name) as $value) {
-            foreach (explode(',', $value) as $part) {
-                $part = trim($part, " \t");
-                if (64 === \strlen($part) && 64 === strspn($part, '0123456789abcdef')) {
-                    $candidates[] = $part;
-                }
-            }
-        }
-
-        return $candidates;
-    }
-
-    /**
->>>>>>> origin/main
      * @param array<string, list<string>> $headers
      */
     private static function noMatch(array $headers, bool $allowSimple, bool $parsed): WebhookVerificationException
