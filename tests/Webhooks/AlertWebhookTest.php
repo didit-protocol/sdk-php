@@ -483,7 +483,7 @@ final class AlertWebhookTest extends TestCase
 
         // A timestamp past the largest integer is compared as a decimal: on
         // 32-bit PHP, 2147483648 is one second after 2147483647.
-        $next = self::addOne($max);
+        $next = self::sum($max, '1');
         $headers = self::signedAt($next);
         self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, now: \PHP_INT_MAX));
         self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 1, now: \PHP_INT_MAX));
@@ -495,10 +495,10 @@ final class AlertWebhookTest extends TestCase
         self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: 1, now: \PHP_INT_MAX));
 
         // The sum of now and the tolerance does not overflow either.
-        $double = self::addOne(self::addOne($max) . '') === '' ? '' : bcadd_free($max);
+        $double = self::sum($max, $max);
         $headers = self::signedAt($double);
         self::assertInstanceOf(TestAlert::class, AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
-        $headers = self::signedAt(self::addOne($double));
+        $headers = self::signedAt(self::sum($double, '1'));
         self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
         $headers = self::signedAt(str_repeat('9', 20));
         self::assertRejected(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, static fn () => AlertWebhook::verify(self::TEST_BODY, $headers, self::SECRET, tolerance: \PHP_INT_MAX, now: \PHP_INT_MAX));
@@ -578,6 +578,31 @@ final class AlertWebhookTest extends TestCase
     private static function headers(string $body, int $timestamp = self::TIMESTAMP): array
     {
         return ['X-Timestamp' => (string) $timestamp, 'X-Signature-V2' => self::sign($body, self::SECRET, $timestamp)];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function signedAt(string $timestamp): array
+    {
+        return ['X-Timestamp' => $timestamp, 'X-Signature-V2' => hash_hmac('sha256', $timestamp . '.' . self::TEST_BODY, self::SECRET)];
+    }
+
+    /** The sum of two non-negative decimals, computed digit by digit so it never overflows. */
+    private static function sum(string $a, string $b): string
+    {
+        $width = max(\strlen($a), \strlen($b)) + 1;
+        $result = str_repeat('0', $width);
+        $a = str_pad($a, $width, '0', \STR_PAD_LEFT);
+        $b = str_pad($b, $width, '0', \STR_PAD_LEFT);
+        $carry = 0;
+        for ($i = $width - 1; $i >= 0; --$i) {
+            $digit = (int) $a[$i] + (int) $b[$i] + $carry;
+            $result[$i] = (string) ($digit % 10);
+            $carry = intdiv($digit, 10);
+        }
+
+        return ltrim($result, '0');
     }
 
     private static function sign(string $body, string $secret = self::SECRET, int $timestamp = self::TIMESTAMP): string

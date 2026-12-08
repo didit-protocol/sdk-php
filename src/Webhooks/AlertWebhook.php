@@ -267,11 +267,14 @@ final class AlertWebhook
     /** The sum of two non-negative decimals without leading zeros, as a decimal. */
     private static function addDecimals(string $a, string $b): string
     {
-        $sum = '';
+        $width = max(\strlen($a), \strlen($b)) + 1;
+        $sum = str_repeat('0', $width);
+        $a = str_pad($a, $width, '0', \STR_PAD_LEFT);
+        $b = str_pad($b, $width, '0', \STR_PAD_LEFT);
         $carry = 0;
-        for ($i = 1; $i <= max(\strlen($a), \strlen($b)) || $carry > 0; ++$i) {
-            $digit = (int) ($a[-$i] ?? 0) + (int) ($b[-$i] ?? 0) + $carry;
-            $sum = ($digit % 10) . $sum;
+        for ($i = $width - 1; $i >= 0; --$i) {
+            $digit = (int) $a[$i] + (int) $b[$i] + $carry;
+            $sum[$i] = (string) ($digit % 10);
             $carry = intdiv($digit, 10);
         }
 
