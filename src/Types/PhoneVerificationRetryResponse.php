@@ -47,7 +47,10 @@ final class PhoneVerificationRetryResponse extends BaseModel
      */
     public readonly ?bool $charged;
 
-    /** Returned on a blocked send. May be null when no reason is available. */
+    /**
+     * Returned on a blocked send, for example `suspicious` or `blocked_by_list`. May be null when no
+     * reason is available.
+     */
     public readonly ?string $reason;
 
     /**
