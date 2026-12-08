@@ -101,7 +101,7 @@ class ApiStatusException extends DiditException
         if ('' !== $reason) {
             $message .= ' ' . $reason;
         }
-        $detail = self::detail($response->parsedBody(), $redact);
+        $detail = self::detail($response, $redact);
         if (null !== $detail) {
             $message .= ': ' . $detail;
         }
@@ -114,11 +114,15 @@ class ApiStatusException extends DiditException
 
     /**
      * Secrets are removed before the length cap, so a truncated prefix of one never survives.
+     * Undecodable JSON bodies are omitted when credentials must be redacted, because JSON
+     * allows escape spellings (such as uppercase `\uXXXX`) that raw string matching cannot
+     * enumerate reliably.
      *
      * @param list<string> $redact
      */
-    private static function detail(mixed $body, #[\SensitiveParameter] array $redact): ?string
+    private static function detail(RawResponse $response, #[\SensitiveParameter] array $redact): ?string
     {
+        $body = $response->parsedBody();
         if (\is_array($body)) {
             foreach (['detail', 'error', 'message', 'error_description'] as $key) {
                 if (isset($body[$key]) && \is_string($body[$key]) && '' !== $body[$key]) {
@@ -129,11 +133,49 @@ class ApiStatusException extends DiditException
 
             return false === $encoded ? null : self::truncate(self::redact($encoded, $redact));
         }
-        if (\is_string($body) && '' !== trim($body)) {
-            return self::truncate(self::redact(trim($body), $redact));
+        if (\is_string($body)) {
+            $trimmed = trim($body);
+            if ('' === $trimmed) {
+                return null;
+            }
+            if ($body === $response->body() && self::hasSecrets($redact) && self::looksLikeJson($response, $trimmed)) {
+                return null;
+            }
+
+            return self::truncate(self::redact($trimmed, $redact));
         }
 
         return null;
+    }
+
+    /**
+     * @param list<string> $secrets
+     */
+    private static function hasSecrets(#[\SensitiveParameter] array $secrets): bool
+    {
+        foreach ($secrets as $secret) {
+            if ('' !== $secret) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param non-empty-string $trimmed
+     */
+    private static function looksLikeJson(RawResponse $response, string $trimmed): bool
+    {
+        $contentType = $response->header('content-type');
+        if (null !== $contentType) {
+            $mediaType = strtolower(trim(explode(';', $contentType, 2)[0]));
+            if (str_ends_with($mediaType, '/json') || str_ends_with($mediaType, '+json')) {
+                return true;
+            }
+        }
+
+        return '{' === $trimmed[0] || '[' === $trimmed[0] || '"' === $trimmed[0];
     }
 
     private static function truncate(string $value): string

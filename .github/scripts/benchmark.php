@@ -24,11 +24,13 @@ for ($i = 0; $i < 256; ++$i) {
 }
 $fields['timestamp'] = 0;
 ksort($fields, SORT_STRING);
-$raw = json_encode($fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
-$key = hash('sha256', 'benchmark', true);
-$sig = hash_hmac('sha256', $raw, $key);
-$headers = ['X-Signature-V2' => $sig];
-$rawHeaders = ['X-Signature' => $sig, 'X-Signature-V2' => $sig];
+$raw = json_encode($fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+$canonical = json_encode($fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+$key = 'whsec_test_' . substr(hash('sha256', 'benchmark'), 0, 32);
+$rawSig = hash_hmac('sha256', $raw, $key);
+$v2Sig = hash_hmac('sha256', $canonical, $key);
+$headers = ['X-Signature-V2' => $v2Sig];
+$rawHeaders = ['X-Signature' => $rawSig, 'X-Signature-V2' => $v2Sig];
 $response = new Response(200, [], " \n" . $raw . "\n");
 $http = new class implements ClientInterface {
     public function sendRequest(RequestInterface $request): ResponseInterface
