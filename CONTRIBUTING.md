@@ -2,39 +2,7 @@
 
 Thanks for helping. This SDK is one of seven Didit server SDKs that share one design: read [docs/DESIGN.md](docs/DESIGN.md) first. When this code and the design disagree, the code is wrong.
 
-## Setup
-
-```bash
-composer install          # PHP 8.1 or newer, ext-json and ext-openssl
-python3 --version         # 3.10 or newer, for the generator (standard library only)
-```
-
-## Layout
-
-| Path | What | Edited by hand |
-|---|---|---|
-| `openapi/verification.json`, `openapi/account.json`, `openapi/authentication.json`, `openapi/webhook-vectors.json` | Upstream copies | Never (spec sync only) |
-| `openapi/breaking-vectors.json` | The breaking-change rules of DESIGN.md section 3.1 as cases, generated in sdk-python; `codegen/tests/test_breaking_vectors.py` runs every case | Never: copy it byte for byte from sdk-python and update its SHA-256 in `openapi/SOURCE.json` |
-| `openapi/overlay.json` | SDK naming (`x-didit-sdk`) for operations that do not carry it upstream yet | Yes |
-| `openapi/deprecated-operations.json` | Operations removed upstream, renamed, or no longer server operations, kept as deprecated methods for one minor version | Spec sync only |
-| `codegen/` | The generator (Python) and its tests | Yes |
-| `src/Resources/`, `src/Types/`, `src/DiditClient.php`, `src/Params.php`, `tests/Generated/` | Generated layer | Never |
-| `src/Core/`, `src/Exception/`, `src/Webhooks/`, `src/Authentication/`, `src/File.php`, `src/RequestOptions.php`, `src/Version.php` | Hand-written core | Yes |
-
-## Commands
-
-```bash
-composer generate         # regenerate the generated layer from openapi/
-composer generate:check   # fail when the committed generated code is stale (CI runs this)
-composer test             # unit, generated, contract, webhook vector and Authentication tests
-composer analyse          # PHPStan level max over src, tests and examples
-composer lint             # PHP-CS-Fixer (composer lint:fix to fix)
-python3 -m unittest discover -s codegen/tests   # generator tests
-python3 codegen/spec_sync.py                    # fetch the upstream specs and summarise changes
-DIDIT_SANDBOX_API_KEY=... composer test:live     # optional smoke tests against a sandbox application
-```
-
-Unit tests never touch the network. Live smoke tests run only when `DIDIT_SANDBOX_API_KEY` is set and never in default CI.
+For setup, commands, and the generated-code boundary, see [AGENTS.md](AGENTS.md).
 
 ## Changing the API surface
 

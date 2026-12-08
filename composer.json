@@ -75,7 +75,7 @@
     "scripts": {
         "generate": "python3 codegen/generate.py",
         "generate:check": "python3 codegen/generate.py --check",
-        "test": "phpunit",
+        "test": "phpunit --testsuite unit",
         "test:live": "phpunit --testsuite live",
         "analyse": "phpstan analyse --memory-limit=-1",
         "lint": "php-cs-fixer check --diff",

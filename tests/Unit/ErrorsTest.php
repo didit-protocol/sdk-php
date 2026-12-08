@@ -20,6 +20,8 @@ use Didit\Exception\UnprocessableEntityException;
 use Didit\Tests\Support\GuzzleErrors;
 use Didit\Tests\Support\MockHttpClient;
 use Didit\Tests\Support\TestClient;
+use Didit\Types\SessionDecision;
+use Didit\Webhooks\Event;
 use GuzzleHttp\Psr7\HttpFactory;
 use GuzzleHttp\Psr7\Request;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -97,6 +99,114 @@ final class ErrorsTest extends TestCase
         self::assertSame("  <html>upstream unavailable</html>\n", $e->body);
         self::assertSame('HTTP 502 Bad Gateway: <html>upstream unavailable</html>', $e->getMessage());
         self::assertNull($e->requestId);
+    }
+
+    public function testTruncatedJsonWithAnEscapedCredentialOmitsUndecodableDetail(): void
+    {
+        $token = bin2hex(random_bytes(8));
+        $key = 'test/' . $token . '/é';
+        $client = $this->support->client(TestClient::options(apiKey: $key));
+        $body = json_encode(['detail' => $key, 'extra' => 'text'], \JSON_THROW_ON_ERROR);
+        $firstCut = \strlen('{"detail":') + \strlen(json_encode($key, \JSON_THROW_ON_ERROR));
+        for ($length = $firstCut; $length < \strlen($body); ++$length) {
+            $this->support->http->queue(400, substr($body, 0, $length));
+            $e = self::statusError(static fn () => $client->sessions->retrieveDecision('abc'));
+            self::assertInstanceOf(BadRequestException::class, $e);
+            self::assertSame('HTTP 400 Bad Request', $e->getMessage());
+            self::assertStringNotContainsString($token, $e->getMessage());
+        }
+
+        // Spellings PHP's json_encode() never produces: escaped slash + uppercase \u00E9,
+        // ASCII \uXXXX escape, and malformed application/json with a non-brace prefix.
+        $nonPhpSpellings = [
+            ['{"detail":"test\\/' . $token . '\\/\\u00E9"', []],
+            ['{"detail":"\\u0074est\\/' . $token . '\\/\\u00E9"', []],
+            ['error: {"detail":"test\\/' . $token . '\\/\\u00E9"', ['Content-Type' => 'application/json; charset=utf-8']],
+        ];
+        foreach ($nonPhpSpellings as [$rawBody, $headers]) {
+            $this->support->http->queue(400, $rawBody, $headers);
+            $e = self::statusError(static fn () => $client->sessions->retrieveDecision('abc'));
+            self::assertInstanceOf(BadRequestException::class, $e);
+            self::assertSame('HTTP 400 Bad Request', $e->getMessage());
+            self::assertStringNotContainsString($token, $e->getMessage());
+            self::assertStringNotContainsString('00E9', $e->getMessage());
+        }
+    }
+
+    public function testMalformedAndBinaryErrorBodiesProduceTypedExceptionsWithoutLeakingSecrets(): void
+    {
+        $token = bin2hex(random_bytes(8));
+        $key = 'didit_secret_' . $token . '/é';
+        $escapedKey = substr(json_encode($key, \JSON_THROW_ON_ERROR), 1, -1);
+        $uppercaseEscapedKey = 'didit_secret_' . $token . '\\/\\u00E9';
+        $client = $this->support->client(TestClient::options(apiKey: $key, maxRetries: 0));
+        $statusMap = [
+            400 => BadRequestException::class,
+            401 => AuthenticationException::class,
+            403 => PermissionDeniedException::class,
+            404 => NotFoundException::class,
+            409 => ConflictException::class,
+            422 => UnprocessableEntityException::class,
+            429 => RateLimitException::class,
+            500 => InternalServerException::class,
+            502 => InternalServerException::class,
+            503 => InternalServerException::class,
+        ];
+        $malformedBodies = [
+            ['{"detail":"' . $key . '"', false],
+            ['{"detail":"' . $escapedKey . '"', false],
+            ['{"detail":"' . $uppercaseEscapedKey . '"', false],
+            ["\xff\xfe" . $key . "\x00truncated", true],
+            ['<html><body>' . str_repeat('x', 475) . $key . '</body></html>', true],
+            ['{"nested":{"secret":"' . $key . '"}}', true],
+        ];
+        foreach ($statusMap as $status => $expectedClass) {
+            foreach ($malformedBodies as [$rawBody, $expectsRedactedDetail]) {
+                $this->support->http->queue($status, $rawBody);
+                $e = self::statusError(static fn () => $client->sessions->retrieveDecision('abc'));
+                self::assertSame($expectedClass, $e::class, "status {$status}");
+                self::assertStringNotContainsString($key, $e->getMessage());
+                self::assertStringNotContainsString($escapedKey, $e->getMessage());
+                self::assertStringNotContainsString($uppercaseEscapedKey, $e->getMessage());
+                self::assertStringNotContainsString($token, $e->getMessage());
+                if ($expectsRedactedDetail) {
+                    self::assertStringContainsString('[redacted]', $e->getMessage());
+                } else {
+                    self::assertStringNotContainsString('detail', $e->getMessage());
+                }
+            }
+        }
+    }
+
+    public function testArbitraryUnknownFieldsAndWrongTypesNeverCrashModelDeserialization(): void
+    {
+        for ($seed = 0; $seed < 64; ++$seed) {
+            $hex = hash('sha256', 'model-seed-' . $seed);
+            $unknownKey = 'future_' . substr($hex, 0, 12);
+            $unicodeKey = 'clé_' . $seed;
+            $payload = [
+                'session_id' => 0 === $seed % 2 ? 'sess-' . $seed : ['unexpected' => $seed],
+                'status' => 'FutureStatus_' . $seed,
+                'session_number' => 0 === $seed % 3 ? $seed : 'not-an-int',
+                'created_at' => 0 === $seed % 4 ? 'not-a-date' : '2026-12-08T00:00:00Z',
+                'webhook_type' => 'future.event.' . $seed,
+                'timestamp' => $seed,
+                $unknownKey => ['nested' => [$seed, null, true, 'é😀']],
+                $unicodeKey => $hex,
+            ];
+
+            $decision = SessionDecision::fromArray($payload);
+            self::assertSame($payload, $decision->toArray());
+            self::assertTrue($decision->has($unknownKey));
+            self::assertSame($payload[$unknownKey], $decision->get($unknownKey));
+            self::assertSame($hex, $decision[$unicodeKey]);
+            self::assertSame('FutureStatus_' . $seed, $decision->status);
+
+            $event = Event::fromPayload($payload);
+            self::assertSame($payload, $event->toArray());
+            self::assertTrue($event->has($unknownKey));
+            self::assertSame($hex, $event->get($unicodeKey));
+        }
     }
 
     public function testEmptyBodyIsNull(): void

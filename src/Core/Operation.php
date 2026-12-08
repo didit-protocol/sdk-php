@@ -13,7 +13,6 @@ final class Operation
 {
     public const AUTH_API_KEY = 'api_key';
     public const AUTH_ACCOUNT_TOKEN = 'account_token';
-    public const AUTH_NONE = 'none';
 
     public const BASE_VERIFICATION = 'verification';
     public const BASE_ACCOUNT = 'account';

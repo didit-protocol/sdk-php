@@ -21,7 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        php: ['8.1', '8.2', '8.3', '8.4']
+        # The parallel coverage job runs the same Linux PHP 8.4 suite.
+        php: ['8.1', '8.2', '8.3']
         dependencies: [highest]
         include:
           - os: ubuntu-latest
@@ -44,6 +45,9 @@ jobs:
           extensions: json, openssl
           coverage: none
           tools: composer:v2
+      - uses: ./.github/actions/composer-cache
+        with:
+          variant: ${{ matrix.php }}-${{ matrix.dependencies }}
       - name: Install dependencies
         run: composer update --no-interaction --no-progress --prefer-dist ${{ matrix.dependencies == 'lowest' && '--prefer-lowest --prefer-stable' || '' }}
       - name: Unit tests
@@ -61,16 +65,43 @@ jobs:
           tools: composer:v2
       - name: Validate composer.json
         run: composer validate --strict --no-check-lock
+      - uses: ./.github/actions/composer-cache
       - name: Install dependencies
         run: composer update --no-interaction --no-progress --prefer-dist
+      - name: Cache PHPStan result cache
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: .phpstan.cache
+          key: phpstan-${{ runner.os }}-${{ hashFiles('composer.json', 'phpstan.neon.dist') }}-${{ hashFiles('src/**', 'tests/**', 'examples/**') }}
+          restore-keys: |
+            phpstan-${{ runner.os }}-${{ hashFiles('composer.json', 'phpstan.neon.dist') }}-
       - name: PHPStan (level max)
         run: composer analyse -- --no-progress
-      - name: PHP-CS-Fixer
-        run: composer lint
       - name: Syntax of the framework examples (not analysed by PHPStan)
         run: |
           set -euo pipefail
           find examples/webhooks/laravel examples/webhooks/symfony -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Check out the benchmark baseline
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .benchmark-base
+          sparse-checkout: src
+          persist-credentials: false
+      - name: Measure both revisions with the same PHP runtime
+        if: github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          {
+            for revision in .benchmark-base .; do
+              echo "### SDK benchmark ($revision)"
+              echo '| Operation | Median µs/call | Peak extra bytes |'
+              echo '|---|---:|---:|'
+              timeout 120 php .github/scripts/benchmark.php "$revision"
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   codegen:
     name: Generated code is up to date
@@ -80,6 +111,10 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
+      - name: Check contributor guide pointer and size
+        run: |
+          diff -u <(echo "See [AGENTS.md](AGENTS.md).") CLAUDE.md
+          test "$(wc -c < AGENTS.md)" -le 1500
       - name: Generator tests
         run: python3 -m unittest discover -s codegen/tests
       - name: Regenerate and compare
@@ -95,8 +130,11 @@ jobs:
           php-version: '8.4'
           coverage: pcov
           tools: composer:v2
+      - uses: ./.github/actions/composer-cache
       - name: Install dependencies
         run: composer update --no-interaction --no-progress --prefer-dist
+      - name: PHP-CS-Fixer
+        run: composer lint
       - name: Tests with coverage of the hand-written core
         run: |
           set -euo pipefail

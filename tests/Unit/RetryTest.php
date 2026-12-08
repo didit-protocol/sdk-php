@@ -292,7 +292,7 @@ final class RetryTest extends TestCase
      */
     public static function neverRetriedStatuses(): iterable
     {
-        foreach ([400, 401, 403, 404, 405, 409, 410, 422, 451] as $status) {
+        foreach (array_diff(range(400, 499), [408, 429]) as $status) {
             yield (string) $status => [$status];
         }
     }
@@ -444,6 +444,79 @@ final class RetryTest extends TestCase
         } finally {
             self::assertCount(1, $this->support->http->requests);
             self::assertSame([], $this->support->sleeps);
+        }
+    }
+
+    public function testBackoffScalesWithinTheMonotonicCeiling(): void
+    {
+        foreach (range(0, 63) as $seed) {
+            $fraction = \ord(hash('sha256', (string) $seed, true)[0]) / 256;
+            $requester = self::requester($fraction);
+            $ceiling = 0.5;
+            $previous = -1.0;
+            for ($attempt = 0; $attempt <= 32; ++$attempt) {
+                $delay = $requester->backoff($attempt, null);
+                self::assertSame($fraction * $ceiling, $delay);
+                self::assertGreaterThanOrEqual(0.0, $delay);
+                self::assertLessThanOrEqual(8.0, $delay);
+                self::assertGreaterThanOrEqual($previous, $delay);
+                $previous = $delay;
+                $ceiling = min(8.0, $ceiling + $ceiling);
+            }
+        }
+    }
+
+    public function testExhaustiveStatusAndMethodRetryMatrix(): void
+    {
+        $requester = self::requester(0.5);
+        $idempotentMethods = ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS'];
+        $nonIdempotentMethods = ['POST', 'PATCH'];
+
+        foreach ([...$idempotentMethods, ...$nonIdempotentMethods] as $method) {
+            $isIdempotent = \in_array($method, $idempotentMethods, true);
+            foreach ([false, true] as $hasKey) {
+                for ($status = 400; $status <= 599; ++$status) {
+                    $expected = 429 === $status || (($isIdempotent || $hasKey) && (408 === $status || $status >= 500));
+                    self::assertSame(
+                        $expected,
+                        $requester->shouldRetryStatus($method, $status, $hasKey),
+                        \sprintf('%s %d (idempotencyKey=%s)', $method, $status, $hasKey ? 'yes' : 'no'),
+                    );
+                }
+            }
+        }
+    }
+
+    public function testRetryAfterIsAlwaysBoundedAtSixtySeconds(): void
+    {
+        $requester = self::requester(0.5);
+        foreach ([0, 1, 15, 59, 60, 61, 120, 3600, 999999] as $seconds) {
+            $delay = $requester->backoff(0, (string) $seconds);
+            self::assertGreaterThanOrEqual(0.0, $delay);
+            self::assertLessThanOrEqual(60.0, $delay);
+            self::assertSame((float) min(60, $seconds), $delay);
+
+            $dateDelay = $requester->backoff(0, gmdate(\DATE_RFC7231, 1_760_702_400 + $seconds));
+            self::assertGreaterThanOrEqual(0.0, $dateDelay);
+            self::assertLessThanOrEqual(60.0, $dateDelay);
+            self::assertSame((float) min(60, $seconds), $dateDelay);
+        }
+    }
+
+    public function testAttemptCountIsStrictlyBoundedByMaxRetriesPlusOne(): void
+    {
+        foreach ([0, 1, 2, 3, 5] as $maxRetries) {
+            $support = new TestClient();
+            for ($i = 0; $i <= $maxRetries + 2; ++$i) {
+                $support->http->queueJson(503, ['detail' => 'unavailable']);
+            }
+            try {
+                $support->client(TestClient::options(maxRetries: $maxRetries))->sessions->retrieveDecision('abc');
+                self::fail("Expected failure for maxRetries={$maxRetries}");
+            } catch (InternalServerException) {
+            }
+            self::assertCount($maxRetries + 1, $support->http->requests);
+            self::assertCount($maxRetries, $support->sleeps);
         }
     }
 
