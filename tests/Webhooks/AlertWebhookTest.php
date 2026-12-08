@@ -179,7 +179,7 @@ final class AlertWebhookTest extends TestCase
         // The mapping names one alert class per type, after its schema.
         self::assertSame(AlertType::ALL, array_keys($fixture['mapping']));
         foreach ($fixture['mapping'] as $type => $ref) {
-            self::assertSame('#/components/schemas/' . substr(strrchr(self::CLASSES[$type], '\\') ?: '', 1), $ref, $type);
+            self::assertSame('#/components/schemas/' . (new \ReflectionClass(self::CLASSES[$type]))->getShortName(), $ref, $type);
             self::assertSame($type, self::examples()[$type]['webhook_type'] ?? null);
         }
     }

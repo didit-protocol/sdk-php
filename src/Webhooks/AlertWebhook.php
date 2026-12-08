@@ -261,7 +261,7 @@ final class AlertWebhook
     /** Compares two non-negative decimals without leading zeros, like `strcmp()`. */
     private static function compareDecimals(string $a, string $b): int
     {
-        return \strlen($a) <=> \strlen($b) ?: strcmp($a, $b) <=> 0;
+        return \strlen($a) !== \strlen($b) ? \strlen($a) <=> \strlen($b) : strcmp($a, $b) <=> 0;
     }
 
     /** The sum of two non-negative decimals without leading zeros, as a decimal. */
