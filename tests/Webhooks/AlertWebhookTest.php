@@ -148,33 +148,39 @@ final class AlertWebhookTest extends TestCase
     }
 
     /**
-     * The fixtures are the examples of mintlify-docs #942. Until the spec sync
-     * brings that contract into openapi/verification.json there is nothing to
-     * compare. Once it arrives (no change to this file is needed, so the
-     * automated spec sync passes), a missing, renamed or changed alert
-     * contract fails here.
+     * The alert contract of mintlify-docs #942 (`AlertWebhookPayload` and the
+     * `alert.*` entries of `x-webhooks`), which merges together with this SDK
+     * change. Until the spec sync brings it into openapi/verification.json,
+     * the fixture carries its discriminator mapping and examples exactly as
+     * #942 defines them; once it is synced (no change to this file is needed,
+     * so the automated spec sync passes), the synced contract must match.
      */
-    public function testTheSyncedContractMatches(): void
+    public function testTheAlertContractMatches(): void
     {
         $contents = file_get_contents(\dirname(__DIR__, 2) . '/openapi/verification.json');
         self::assertIsString($contents);
         $spec = json_decode($contents, true, 512, \JSON_THROW_ON_ERROR);
         $schemas = self::at($spec, 'components', 'schemas');
         $webhooks = self::at($spec, 'x-webhooks');
-        $hasPayload = \is_array($schemas) && \array_key_exists('AlertWebhookPayload', $schemas);
         $alertWebhooks = array_values(array_filter(array_keys(\is_array($webhooks) ? $webhooks : []), static fn (int|string $name): bool => str_starts_with((string) $name, 'alert.')));
+        $synced = (\is_array($schemas) && \array_key_exists('AlertWebhookPayload', $schemas)) || [] !== $alertWebhooks;
 
-        if (!$hasPayload && [] === $alertWebhooks) {
-            self::markTestSkipped('The alert contract (mintlify-docs #942) is not in openapi/verification.json yet: nothing to compare.');
+        $fixture = self::fixture();
+        if ($synced) {
+            $mapping = self::at($schemas, 'AlertWebhookPayload', 'discriminator', 'mapping');
+            self::assertSame($fixture['mapping'], $mapping, 'the synced AlertWebhookPayload mapping differs from mintlify-docs #942');
+            self::assertEqualsCanonicalizing(AlertType::ALL, $alertWebhooks);
+            foreach (self::examples() as $type => $example) {
+                $syncedExample = self::at($webhooks, $type, 'post', 'requestBody', 'content', 'application/json', 'example');
+                self::assertSame(self::sortKeys($example), self::sortKeys($syncedExample), $type);
+            }
         }
 
-        $mapping = self::at($schemas, 'AlertWebhookPayload', 'discriminator', 'mapping');
-        self::assertIsArray($mapping, 'AlertWebhookPayload has no discriminator mapping');
-        self::assertEqualsCanonicalizing(AlertType::ALL, array_keys($mapping));
-        self::assertEqualsCanonicalizing(AlertType::ALL, $alertWebhooks);
-        foreach (self::examples() as $type => $example) {
-            $synced = self::at($webhooks, $type, 'post', 'requestBody', 'content', 'application/json', 'example');
-            self::assertSame(self::sortKeys($example), self::sortKeys($synced), $type);
+        // The mapping names one alert class per type, after its schema.
+        self::assertSame(AlertType::ALL, array_keys($fixture['mapping']));
+        foreach ($fixture['mapping'] as $type => $ref) {
+            self::assertSame('#/components/schemas/' . substr(strrchr(self::CLASSES[$type], '\\') ?: '', 1), $ref, $type);
+            self::assertSame($type, self::examples()[$type]['webhook_type'] ?? null);
         }
     }
 
@@ -464,6 +470,41 @@ final class AlertWebhookTest extends TestCase
         self::assertNotNull(Alert::fromPayload(['webhook_type' => AlertType::TEST, 'data' => []])->data);
     }
 
+    public function testTheJsonTypeIsReadFromTheBodyWhateverTheKeyNames(): void
+    {
+        // A key starting with a NUL byte cannot be a PHP object property, so
+        // the JSON types must not depend on decoding the body as objects.
+        $nul = '{"\u0000extra":{"a":[1,{"b":"}"}]},"data":[],"organization":[],"webhook_type":"alert.test"}';
+        $alert = AlertWebhook::verify($nul, self::headers($nul), self::SECRET, now: self::NOW);
+        self::assertInstanceOf(TestAlert::class, $alert);
+        self::assertNull($alert->data);
+        self::assertNull($alert->organization);
+        self::assertSame(['a' => [1, ['b' => '}']]], $alert->get("\0extra"));
+
+        $objects = " {\"\\u0000\":1, \"data\" : {\"event\":\"x\"} ,\n\"organization\":{},\"webhook_type\":\"alert.test\"} ";
+        $alert = AlertWebhook::verify($objects, self::headers($objects), self::SECRET, now: self::NOW);
+        self::assertSame('x', $alert->data?->event);
+        self::assertNotNull($alert->organization);
+
+        // An escaped key name is the same key, and the last repeated key wins.
+        $escaped = '{"d\u0061ta":[],"organization":{},"organization":[],"webhook_type":7,"webhook_type":"alert.test"}';
+        $alert = AlertWebhook::verify($escaped, self::headers($escaped), self::SECRET, now: self::NOW);
+        self::assertNull($alert->data);
+        self::assertNull($alert->organization);
+
+        $bodies = [
+            '{"\u0000":true,"webhook_type":99999999999999999999999}',
+            '{"\u0000":true,"webhook_type":-1e400}',
+            '{"webhook_type":"alert.test","\u0000":true,"webhook_type":false}',
+            '{"webhook_type":"alert.test","x":{"webhook_type":"y"},"webhook_type":null}',
+        ];
+        foreach ($bodies as $body) {
+            self::assertRejected(WebhookVerificationException::INVALID_PAYLOAD, static fn () => AlertWebhook::verify($body, self::headers($body), self::SECRET, now: self::NOW));
+        }
+        $nested = '{"x":{"webhook_type":7},"y":["webhook_type",1],"webhook_type":"alert.test"}';
+        self::assertInstanceOf(TestAlert::class, AlertWebhook::verify($nested, self::headers($nested), self::SECRET, now: self::NOW));
+    }
+
     public function testAnEmptySignatureNextToAValidOneIsARepeatedHeader(): void
     {
         $signature = self::sign(self::TEST_BODY);
@@ -644,13 +685,13 @@ final class AlertWebhookTest extends TestCase
     }
 
     /**
-     * @return array{examples: array<string, mixed>}
+     * @return array{source: string, mapping: array<string, string>, examples: array<string, mixed>}
      */
     private static function fixture(): array
     {
         $contents = file_get_contents(__DIR__ . '/fixtures/alert-examples.json');
         self::assertIsString($contents);
-        /** @var array{examples: array<string, mixed>} $fixture */
+        /** @var array{source: string, mapping: array<string, string>, examples: array<string, mixed>} $fixture */
         $fixture = json_decode($contents, true, 512, \JSON_THROW_ON_ERROR);
 
         return $fixture;
