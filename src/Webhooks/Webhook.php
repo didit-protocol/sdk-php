@@ -282,7 +282,6 @@ final class Webhook
             throw new WebhookVerificationException(
                 WebhookVerificationException::INVALID_PAYLOAD,
                 'The webhook body is not valid JSON: ' . $e->getMessage(),
-                $e,
             );
         }
         if (!\is_array($payload)) {
