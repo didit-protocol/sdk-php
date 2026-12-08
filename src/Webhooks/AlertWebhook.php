@@ -59,6 +59,8 @@ final class AlertWebhook
      * @param array<string, string|list<string>>|MessageInterface $headers
      * @param string|array<string> $secret
      *
+     * @return Alert<Alerts\AlertData>
+     *
      * @throws WebhookVerificationException when the delivery fails verification; `reason` says why
      * @throws ConfigurationException when the secret is empty or the tolerance negative
      */

@@ -8,6 +8,8 @@ use Didit\Webhooks\Alert;
 
 /**
  * `alert.verification.in_review`: a verification was completed and flagged for manual review.
+ *
+ * @extends Alert<AlertData>
  */
 final class VerificationInReviewAlert extends Alert
 {

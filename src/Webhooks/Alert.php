@@ -31,6 +31,8 @@ use Didit\Webhooks\Alerts\WebhookDeliveryFailingAlert;
  * Every field Didit sent stays readable through {@see self::toArray()} and
  * array access, including fields and `data` keys this SDK version does not
  * type yet.
+ *
+ * @template-covariant TData of AlertData the class of `$data` for this alert type
  */
 abstract class Alert extends BaseModel
 {
@@ -55,8 +57,8 @@ abstract class Alert extends BaseModel
     /** `info`, `warning` or `critical` ({@see self::SEVERITY_INFO} and the others). */
     public readonly ?string $severity;
 
-    /** The organization the alert belongs to. */
-    public readonly AlertOrganization $organization;
+    /** The organization the alert belongs to; null when it is missing or not an object. */
+    public readonly ?AlertOrganization $organization;
 
     /** Short English headline. */
     public readonly ?string $title;
@@ -66,9 +68,14 @@ abstract class Alert extends BaseModel
 
     /**
      * What the alert is about: `event`, `label` and `value`, plus the keys
-     * some alert types add. Service alerts hold {@see Alerts\ServiceStatusAlertData}.
+     * some alert types add, typed per alert type:
+     * {@see Alerts\BillingAutorefillFailedAlertData} on
+     * `alert.billing.autorefill_failed` and {@see Alerts\ServiceStatusAlertData}
+     * on the two service alerts. Null when it is missing or not an object.
+     *
+     * @var TData|null
      */
-    public readonly AlertData $data;
+    public readonly ?AlertData $data;
 
     /** Link to the related page in the Didit console. */
     public readonly ?string $url;
@@ -83,10 +90,12 @@ abstract class Alert extends BaseModel
         $this->webhookType = Hydrate::string($payload['webhook_type'] ?? null);
         $this->createdAt = Hydrate::int($payload['created_at'] ?? null);
         $this->severity = Hydrate::string($payload['severity'] ?? null);
-        $this->organization = new AlertOrganization(Hydrate::assoc($payload['organization'] ?? null) ?? []);
+        $organization = Hydrate::assoc($payload['organization'] ?? null);
+        $this->organization = null === $organization ? null : new AlertOrganization($organization);
         $this->title = Hydrate::string($payload['title'] ?? null);
         $this->subtitle = Hydrate::string($payload['subtitle'] ?? null);
-        $this->data = static::dataFrom(Hydrate::assoc($payload['data'] ?? null) ?? []);
+        $data = Hydrate::assoc($payload['data'] ?? null);
+        $this->data = null === $data ? null : $this->dataFrom($data);
         $this->url = Hydrate::string($payload['url'] ?? null);
     }
 
@@ -96,6 +105,8 @@ abstract class Alert extends BaseModel
      * deliveries.
      *
      * @param array<string, mixed> $payload the decoded JSON body
+     *
+     * @return self<AlertData>
      */
     public static function fromPayload(array $payload): self
     {
@@ -120,9 +131,14 @@ abstract class Alert extends BaseModel
      * The typed `data` of this alert type.
      *
      * @param array<string, mixed> $data
+     *
+     * @return TData
      */
-    protected static function dataFrom(array $data): AlertData
+    protected function dataFrom(array $data): AlertData
     {
-        return new AlertData($data);
+        $typed = new AlertData($data);
+        /** @var TData $typed */
+
+        return $typed;
     }
 }
