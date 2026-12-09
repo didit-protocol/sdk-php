@@ -263,7 +263,8 @@ final class SessionDecision extends BaseModel
      * object. `null` until at least one IP-analysis step has produced data. Each item is the full report,
      * including `node_id`, feature-level `status`, IP and geolocation data, device fingerprint, and
      * `warnings[]`. Entries with duplicate `(node_id, ip_address, device_fingerprint)` are deduplicated
-     * server-side.
+     * server-side: the entry kept is the most recent observation, in this decision and in the webhooks
+     * that carry it, for user and Business Verification sessions alike.
      *
      * @var list<SessionDecisionIpAnalyses>|null
      */
