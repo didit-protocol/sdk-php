@@ -72,26 +72,29 @@ final class DatabaseValidationValidateResponseDatabaseValidation extends BaseMod
     public readonly ?array $validations;
 
     /**
-     * `DATABASE_VALIDATION_NO_MATCH` or `DATABASE_VALIDATION_PARTIAL_MATCH` when applicable; empty on a
-     * full match.
+     * `DATABASE_VALIDATION_NO_MATCH` or `DATABASE_VALIDATION_PARTIAL_MATCH` when applicable. A full match
+     * can still carry warnings: the partial-match warning when `per_dni` or `bra_cpf` confirmed the number
+     * under another holder's name while another service matched in full, or a warning about another
+     * service's superseded-document or unconfirmed answer.
      *
      * @var list<DatabaseValidationValidateResponseDatabaseValidationWarnings>|null
      */
     public readonly ?array $warnings;
 
     /**
-     * Present only when some (but not all) selected services failed. Each entry carries `service_id`,
-     * `code`, `message`, and `retryable`. A service reported here is absent from `validations` and
-     * `services_used`, and is not billed. This array is the only place it appears, so inspect it even when
-     * `status` is `Approved`.
+     * Present when a selected service returned no result while another one did, so inspect it even when
+     * `status` is `Approved`. Each entry carries `service_id`, `code` and `message`. An entry for a source
+     * that returned nothing (`empty_provider_response`, `retryable: true`) or refused to run the query
+     * (`provider_rejected_input`, `retryable: false`) also carries `retryable`.
      *
      * @var list<DatabaseValidationValidateResponseDatabaseValidationErrors>|null
      */
     public readonly ?array $errors;
 
     /**
-     * Catalog ids of the services that returned a billable result. **Only present when the request
-     * explicitly sent `services`.**.
+     * Catalog ids of the services that returned a result. A selected service that returned none is absent:
+     * compare the services you requested with this list to find every one of them, because `errors` on a
+     * `200` is not a complete list.
      *
      * @var list<string>|null
      */

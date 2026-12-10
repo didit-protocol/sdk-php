@@ -24,8 +24,9 @@ final class DatabaseValidation extends BaseResource
      * Database Validation (standalone).
      *
      * Validate a person's identity data against official government and registry sources, CPF in Brazil,
-     * RENAPER in Argentina, DNI registries in Spain and Peru, INE in Mexico, and 100+ more services across
-     * 60+ countries.
+     * RENAPER in Argentina, DNI registries in Spain and Peru, INE in Mexico, and 100+ more live services
+     * across 41 countries plus a Global group of multi-country sources (more countries are activated on
+     * demand).
      *
      * `POST /v3/database-validation/`
      *

@@ -19,9 +19,9 @@ final class SessionDecisionDatabaseValidations extends BaseModel
 
     /**
      * ISO 3166-1 alpha-3 code of the country whose government/registry sources were queried (e.g. `BRA`,
-     * `MEX`, `ESP`, `NGA`, `IDN`). Database Validation covers 60+ countries across the Americas, Europe,
-     * Africa, the Middle East and Asia-Pacific, plus global multi-country sources, coverage expands
-     * regularly, so treat the value as an open set rather than a fixed enum.
+     * `MEX`, `ESP`, `NGA`, `IDN`). Database Validation covers 41 countries across the Americas, Europe,
+     * Africa and Asia-Pacific, plus global multi-country sources, and more countries are activated on
+     * demand, coverage expands regularly, so treat the value as an open set rather than a fixed enum.
      */
     public readonly ?string $issuingState;
 

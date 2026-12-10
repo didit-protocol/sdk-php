@@ -7,9 +7,13 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * What a `partial_match` does to `database_validation.status`. Defaults to `NO_ACTION` (status stays
- * `Approved`, with a warning). When the registry confirmed the identification number but returned a
- * different name, `NO_ACTION` answers `In Review` instead of `Approved`; `DECLINE` still declines.
+ * What a `partial_match` does to `database_validation.status`. Defaults to `NO_ACTION` (the
+ * partial-match warning does not change the status). When the partial-match warning carries a name
+ * mismatch from a registry that returns the holder's own name (`per_dni` or `bra_cpf` confirmed the
+ * identification number but returned a different name), `NO_ACTION` sends it to review instead;
+ * otherwise `NO_ACTION` records the warning without changing the status. A name so different that the
+ * aggregate `match_type` is `no_match` raises the no-match warning instead, which follows
+ * `no_match_action`.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
