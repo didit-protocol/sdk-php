@@ -251,6 +251,36 @@ The four `bank.link.*` events read `renewsConnectionId`: the connection a renewa
 `BankConnectionRevokedEvent` may read `endedBy` `'system'` with `statusReason` `'unpaid'`: Didit ended the connection because its coming month was not paid.
 Webhook receivers for plain PHP, Laravel and Symfony are in [examples/webhooks/](examples/webhooks/).
 
+### Alert webhooks
+
+Team alerts sent to an **Alert webhook** destination (Organization settings > Team notifications) are signed differently from verification webhooks, so they have their own verifier: `AlertWebhook::verify()`, also available as `$didit->webhooks->verifyAlert()`.
+
+```php
+use Didit\Exception\WebhookVerificationException;
+use Didit\Webhooks\Alerts;
+use Didit\Webhooks\AlertWebhook;
+
+try {
+    // The destination's full secret, including "whsec_".
+    $alert = AlertWebhook::verify($rawBody, $headers, $alertSecret);
+} catch (WebhookVerificationException $e) {
+    http_response_code(400);   // not 401: 401, 403, 404 and 410 mark the destination for reconnection
+    exit;
+}
+
+match (true) {
+    $alert instanceof Alerts\ServiceDegradedAlert => page($alert->data?->serviceName, $alert->data?->status),
+    $alert instanceof Alerts\BillingAutorefillFailedAlert => notifyBilling($alert->data?->paused),
+    default => record($alert->webhookType, $alert->title, $alert->url),   // includes Alerts\UnknownAlert
+};
+```
+
+- Both headers are checked exactly as received, without trimming. `X-Timestamp` must be unix seconds (digits only) within `tolerance` seconds (default 300); it is checked before the signature.
+- `X-Signature-V2` must be 64 lowercase hex characters equal to the HMAC-SHA256 of `X-Timestamp`, a period and the raw body, under the full secret, compared in constant time. The body is parsed only after it matches.
+- `$alert->data` has each type's class: `BillingAutorefillFailedAlertData` (adds `paused`) on `BillingAutorefillFailedAlert`, `ServiceStatusAlertData` (the incident) on the two service alerts, `AlertData` (`event`, `label`, `value`) otherwise. `organization` and `data` are null when missing or not an object.
+- Alerts: `VerificationInReviewAlert`, `BusinessVerificationInReviewAlert`, `TransactionHeldAlert`, `AmlMonitoringHitAlert`, `BillingLowBalanceAlert`, `BillingBankConnectionsEndingAlert`, `BillingAutorefillFailedAlert`, `BillingBackupCardChargedAlert`, `WebhookDeliveryFailingAlert`, `ServiceDegradedAlert`, `ServiceRecoveredAlert`, `TestAlert` and `UnknownAlert`, all in `Didit\Webhooks\Alerts`. Every alert reads `alertId` (the same on every retry: use it to ignore duplicates), `severity`, `organization`, `title`, `subtitle`, `data` and `url`; unknown fields and `data` keys stay readable through `toArray()` and array access.
+- A plain PHP alert receiver is in [examples/webhooks/alerts_plain_php.php](examples/webhooks/alerts_plain_php.php).
+
 ## Bank data
 
 Create the link in the customer's authenticated session. Save its ID against that customer before redirecting them to the hosted URL.

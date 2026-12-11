@@ -26,5 +26,7 @@ parameters:
         -
             message: '#^Call to function is_array\(\) with array will always evaluate to true\.$#'
             identifier: function.alreadyNarrowedType
-            path: examples/webhooks/plain_php.php
+            paths:
+                - examples/webhooks/plain_php.php
+                - examples/webhooks/alerts_plain_php.php
             reportUnmatched: false

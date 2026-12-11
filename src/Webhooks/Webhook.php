@@ -97,12 +97,12 @@ final class Webhook
         bool $allowSimple = false,
         ?int $now = null,
     ): Event {
-        $secrets = self::secrets($secret);
-        self::checkTolerance($tolerance);
-        $headerValues = self::normalizeHeaders($headers);
-        $hasRaw = [] !== self::signatureCandidates($headerValues, self::HEADER_SIGNATURE);
-        $hasV2 = [] !== self::signatureCandidates($headerValues, self::HEADER_SIGNATURE_V2)
-            || [] !== self::signatureCandidates($headerValues, self::HEADER_SIGNATURE_V2_PREVIOUS);
+        $secrets = WebhookSupport::secrets($secret);
+        WebhookSupport::checkTolerance($tolerance);
+        $headerValues = WebhookSupport::normalizeHeaders($headers);
+        $hasRaw = [] !== WebhookSupport::signatureCandidates($headerValues, self::HEADER_SIGNATURE);
+        $hasV2 = [] !== WebhookSupport::signatureCandidates($headerValues, self::HEADER_SIGNATURE_V2)
+            || [] !== WebhookSupport::signatureCandidates($headerValues, self::HEADER_SIGNATURE_V2_PREVIOUS);
 
         if (!$hasRaw && $hasV2) {
             [$canonical, $payload] = CanonicalJson::parse($rawBody);
@@ -169,8 +169,8 @@ final class Webhook
         int $tolerance = self::DEFAULT_TOLERANCE,
         ?int $now = null,
     ): Event {
-        $secrets = self::secrets($secret);
-        self::checkTolerance($tolerance);
+        $secrets = WebhookSupport::secrets($secret);
+        WebhookSupport::checkTolerance($tolerance);
         if (\is_object($payload) && !$payload instanceof \stdClass) {
             throw new WebhookVerificationException(
                 WebhookVerificationException::INVALID_PAYLOAD,
@@ -185,7 +185,7 @@ final class Webhook
         }
         $data = self::toArrays($payload);
         /** @var array<string, mixed> $data */
-        $headerValues = self::normalizeHeaders($headers);
+        $headerValues = WebhookSupport::normalizeHeaders($headers);
         self::checkTimestamp($data, $headerValues, $tolerance, $now);
 
         $canonical = CanonicalJson::encode(\is_array($payload) ? (object) $payload : $payload);
@@ -201,35 +201,6 @@ final class Webhook
     }
 
     /**
-     * @param string|array<mixed> $secret
-     *
-     * @return list<string>
-     */
-    private static function secrets(string|array $secret): array
-    {
-        $secrets = \is_string($secret) ? [$secret] : array_values($secret);
-        if ([] === $secrets) {
-            throw new ConfigurationException('No webhook secret given: pass the destination\'s secret, or a list of secrets during a rotation.');
-        }
-        $out = [];
-        foreach ($secrets as $value) {
-            if (!\is_string($value) || '' === $value) {
-                throw new ConfigurationException('A webhook secret is empty or not a string: pass the destination\'s secret from the Didit Console or the webhooks API.');
-            }
-            $out[] = $value;
-        }
-
-        return $out;
-    }
-
-    private static function checkTolerance(int $tolerance): void
-    {
-        if ($tolerance < 0) {
-            throw new ConfigurationException('The webhook timestamp tolerance must be zero or more seconds.');
-        }
-    }
-
-    /**
      * @param array<string, mixed> $payload
      * @param array<string, list<string>> $headers
      */
@@ -242,7 +213,7 @@ final class Webhook
                 'The webhook body has no integer "timestamp".',
             );
         }
-        $header = self::headerValues($headers, self::HEADER_TIMESTAMP)[0] ?? null;
+        $header = WebhookSupport::headerValues($headers, self::HEADER_TIMESTAMP)[0] ?? null;
         if (null !== $header && (string) $timestamp !== $header) {
             throw new WebhookVerificationException(
                 WebhookVerificationException::TIMESTAMP_MISMATCH,
@@ -315,7 +286,7 @@ final class Webhook
             if (null === $entry) {
                 continue;
             }
-            $candidates = self::signatureCandidates($headers, $name);
+            $candidates = WebhookSupport::signatureCandidates($headers, $name);
             if ([] === $candidates) {
                 continue;
             }
@@ -336,36 +307,13 @@ final class Webhook
     }
 
     /**
-     * The well-formed values of a signature header: 64 lowercase hex
-     * characters each. Anything else can never match and is not compared.
-     *
-     * @param array<string, list<string>> $headers
-     *
-     * @return list<string>
-     */
-    private static function signatureCandidates(array $headers, string $name): array
-    {
-        $candidates = [];
-        foreach (self::headerValues($headers, $name) as $value) {
-            foreach (explode(',', $value) as $part) {
-                $part = trim($part, " \t");
-                if (64 === \strlen($part) && 64 === strspn($part, '0123456789abcdef')) {
-                    $candidates[] = $part;
-                }
-            }
-        }
-
-        return $candidates;
-    }
-
-    /**
      * @param array<string, list<string>> $headers
      */
     private static function noMatch(array $headers, bool $allowSimple, bool $parsed): WebhookVerificationException
     {
         $present = array_values(array_filter(
             self::SIGNATURE_HEADERS,
-            static fn (string $name): bool => [] !== self::headerValues($headers, $name),
+            static fn (string $name): bool => [] !== WebhookSupport::headerValues($headers, $name),
         ));
         if ([] === $present) {
             return new WebhookVerificationException(
@@ -424,61 +372,6 @@ final class Webhook
         }
 
         return implode(':', $parts);
-    }
-
-    /**
-     * Header values by lower-case name, from an array in any common shape or a
-     * PSR-7 message.
-     *
-     * @param array<mixed>|MessageInterface $headers
-     *
-     * @return array<string, list<string>>
-     */
-    private static function normalizeHeaders(array|MessageInterface $headers): array
-    {
-        $source = $headers instanceof MessageInterface ? $headers->getHeaders() : $headers;
-        $out = [];
-        foreach ($source as $name => $values) {
-            $key = self::lowerAscii(trim((string) $name));
-            foreach (\is_array($values) ? $values : [$values] as $value) {
-                if (\is_int($value)) {
-                    $value = (string) $value;
-                }
-                if (\is_string($value)) {
-                    $out[$key][] = $value;
-                }
-            }
-        }
-
-        return $out;
-    }
-
-    /**
-     * The non-empty, trimmed values of a header.
-     *
-     * @param array<string, list<string>> $headers
-     *
-     * @return list<string>
-     */
-    private static function headerValues(array $headers, string $name): array
-    {
-        $values = [];
-        foreach ($headers[self::lowerAscii($name)] ?? [] as $value) {
-            $value = trim($value, " \t");
-            if ('' !== $value) {
-                $values[] = $value;
-            }
-        }
-
-        return $values;
-    }
-
-    /**
-     * Lower-cases ASCII letters only, whatever the locale.
-     */
-    private static function lowerAscii(string $value): string
-    {
-        return strtr($value, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz');
     }
 
     /**

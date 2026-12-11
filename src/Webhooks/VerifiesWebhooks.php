@@ -6,13 +6,14 @@ namespace Didit\Webhooks;
 
 use Didit\Exception\ConfigurationException;
 use Didit\Exception\WebhookVerificationException;
+use Didit\Webhooks\Alerts\AlertData;
 use Psr\Http\Message\MessageInterface;
 
 /**
- * Adds `verify()` and `verifyParsed()` to the `webhooks` resource, so
- * `$didit->webhooks->verify($rawBody, $headers, $secret)` works next to
- * `$didit->webhooks->destinations`. Both delegate to {@see Webhook}, which is
- * also usable without a client.
+ * Adds `verify()`, `verifyParsed()` and `verifyAlert()` to the `webhooks`
+ * resource, so `$didit->webhooks->verify($rawBody, $headers, $secret)` works
+ * next to `$didit->webhooks->destinations`. They delegate to {@see Webhook}
+ * and {@see AlertWebhook}, which are also usable without a client.
  */
 trait VerifiesWebhooks
 {
@@ -56,5 +57,27 @@ trait VerifiesWebhooks
         ?int $now = null,
     ): Event {
         return Webhook::verifyParsed($payload, $headers, $secret, $tolerance, $now);
+    }
+
+    /**
+     * Verifies an alert webhook delivery from its raw body and returns the
+     * typed alert; see {@see AlertWebhook::verify()}.
+     *
+     * @param array<string, string|list<string>>|MessageInterface $headers
+     * @param string|array<string> $secret
+     *
+     * @return Alert<AlertData>
+     *
+     * @throws WebhookVerificationException
+     * @throws ConfigurationException
+     */
+    public function verifyAlert(
+        string $rawBody,
+        array|MessageInterface $headers,
+        string|array $secret,
+        int $tolerance = AlertWebhook::DEFAULT_TOLERANCE,
+        ?int $now = null,
+    ): Alert {
+        return AlertWebhook::verify($rawBody, $headers, $secret, $tolerance, $now);
     }
 }
