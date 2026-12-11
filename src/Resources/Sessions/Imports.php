@@ -266,9 +266,9 @@ final class Imports extends BaseResource
      * Retry a migration.
      *
      * Supply read-only provider credentials again when retrying an API migration. Didit erases credentials
-     * when a job ends. Retrying a failed Sumsub migration keeps the same job ID and continues its preview
-     * or import from the saved position. Other eligible retries create a new job with the original
-     * migration settings and skip previously imported records.
+     * when a job ends. Retrying a failed Sumsub migration with the original app token keeps the same job
+     * ID and continues its preview or import from the saved position (a legacy Sumsub dry run that hit
+     * Didit's legacy importer pagination limit resets and restarts in windowed mode on the same job ID).
      *
      * `POST /v3/session/imports/{importId}/retry/`
      *
