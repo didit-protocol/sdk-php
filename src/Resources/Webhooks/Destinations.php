@@ -227,13 +227,12 @@ final class Destinations extends BaseResource
     /**
      * Get webhook destination delivery.
      *
-     * Retrieve one delivery attempt to a webhook destination with the exact request headers and JSON body
-     * Didit sent, the HTTP status your endpoint returned and the response time. `request_header` and
+     * Retrieve one delivery attempt to a webhook destination with the request headers and JSON body
+     * recorded for it, the HTTP status your endpoint returned and the response time. `request_header` and
      * `request_body` are JSON text: parse them to read the signature headers and the payload, for example
-     * to check your [signature
-     * verification](https://docs.didit.me/integration/webhooks#signature-verification) against the
-     * destination's `secret_shared_key`. A delivery never contains the signing secret, and Didit does not
-     * record your endpoint's response body.
+     * to debug a recorded attempt. To authenticate an incoming request, verify the raw bytes your endpoint
+     * received, never this copy; see [signature
+     * verification](https://docs.didit.me/integration/webhooks#signature-verification).
      *
      * `GET /v3/webhook/destinations/{destination_uuid}/deliveries/{delivery_uuid}/`
      *
