@@ -10,8 +10,8 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * One webhook delivery attempt recorded for a verification session, with the exact request headers and
- * body Didit sent.
+ * One webhook delivery attempt recorded for a verification session, with the request headers and body
+ * recorded for it; `request_body_as_sent` says whether the API shows them unchanged.
  */
 final class SessionWebhookDelivery extends BaseModel
 {
@@ -45,21 +45,32 @@ final class SessionWebhookDelivery extends BaseModel
     public readonly ?string $webhookType;
 
     /**
-     * JSON text (a string) of the request headers Didit sent: `Content-Type`, `X-Signature`,
+     * JSON text (a string) of the request headers recorded for the attempt: `Content-Type`, `X-Signature`,
      * `X-Signature-V2`, `X-Signature-Simple`, `X-Timestamp` and `User-Agent`. Parse it with a JSON parser.
-     * It holds signatures, never the signing secret.
+     * It holds signatures, never the signing secret. When the body shown was rewritten (a delivery
+     * recorded before an internal document name was removed from webhook payloads, or one whose biometric
+     * data was erased), the `X-Signature*` headers are left out, because they signed the body as sent. The
+     * signatures cover the body only, not headers such as `User-Agent`.
      */
     public readonly ?string $requestHeader;
 
     /**
-     * JSON text (a string) of the exact payload Didit sent, keys sorted, including `event_id` and
-     * `timestamp`. Parse it with a JSON parser; see [Payload
+     * JSON text (a string) of the payload recorded for the attempt, keys sorted, including `event_id` and
+     * `timestamp`, unless `request_body_as_sent` is `false`. Parse it with a JSON parser; see [Payload
      * shape](https://docs.didit.me/integration/webhooks#payload-shape). For a scoped key without `media:
      * read`, media URLs inside it are `null`; without `sessions: write`, session tokens and hosted
-     * verification links are `null`. A body changed that way no longer matches its signatures. Didit does
-     * not record the response body your endpoint returned.
+     * verification links are `null`; `request_body_as_sent` is then `false` and the copy cannot verify the
+     * original full payload. Didit does not record the response body your endpoint returned.
      */
     public readonly ?string $requestBody;
+
+    /**
+     * `true` when the API shows the recorded `request_body` and `request_header` unchanged. It does not
+     * show that your endpoint received the request (a queued attempt has not been sent yet, and sandbox
+     * example deliveries are never sent), and the signatures cover the body only, not headers such as
+     * `User-Agent`.
+     */
+    public readonly ?bool $requestBodyAsSent;
 
     /** When the delivery was created. */
     public readonly ?\DateTimeImmutable $createdAt;
@@ -78,6 +89,7 @@ final class SessionWebhookDelivery extends BaseModel
         $this->webhookType = Hydrate::string($data['webhook_type'] ?? null);
         $this->requestHeader = Hydrate::string($data['request_header'] ?? null);
         $this->requestBody = Hydrate::string($data['request_body'] ?? null);
+        $this->requestBodyAsSent = Hydrate::bool($data['request_body_as_sent'] ?? null);
         $this->createdAt = Hydrate::dateTime($data['created_at'] ?? null);
     }
 }
