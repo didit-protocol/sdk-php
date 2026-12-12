@@ -20,6 +20,7 @@ use Didit\Types;
  * @phpstan-import-type PricingBankVerificationCountryCoverageParams from Params
  * @phpstan-import-type PricingBankVerificationCoverageParams from Params
  * @phpstan-import-type PricingKybRegistryParams from Params
+ * @phpstan-import-type PricingPhoneVerificationParams from Params
  * @phpstan-import-type PricingPriceBookParams from Params
  */
 final class Pricing extends BaseResource
@@ -157,5 +158,32 @@ final class Pricing extends BaseResource
         ), ['country' => $country], $params, $options);
 
         return Types\BankVerificationCountryCoverage::fromResponse($response);
+    }
+
+    /**
+     * Get phone verification and message prices by country (public, unauthenticated).
+     *
+     * Returns, for each destination in Didit's phone catalog, a list quote for one phone verification code
+     * on each channel and for one transactional message: an SMS segment and a WhatsApp message. Use it to
+     * quote phone verification or Messages before you build a workflow, or to show phone prices in your
+     * own product.
+     *
+     * `GET /v3/organization/phone-verification-pricing/`
+     *
+     * @param PricingPhoneVerificationParams $params
+     *
+     * @throws DiditException
+     * @throws \InvalidArgumentException when a path parameter is empty, "." or "..", or a parameter value cannot be encoded
+     */
+    public function phoneVerification(array $params = [], ?RequestOptions $options = null): JsonResponse
+    {
+        $response = $this->requester->request(new Operation(
+            method: 'GET',
+            path: '/v3/organization/phone-verification-pricing/',
+            auth: 'none',
+            headers: ['if_none_match' => 'If-None-Match'],
+        ), [], $params, $options);
+
+        return JsonResponse::fromResponse($response);
     }
 }
