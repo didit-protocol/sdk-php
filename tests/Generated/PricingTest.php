@@ -119,4 +119,24 @@ final class PricingTest extends GeneratedTestCase
         self::assertSame($this->decoded('{"country":"ESP","name":"Spain","updated_at":"2026-11-23T08:00:00Z","open":{"bank_verification_in_workflows":true,"bank_data_api_one_time":false,"bank_data_api_ongoing":false,"account_check":false},"data_read":["accounts","balances","transactions"],"balances_note":"Balances are read for every account a bank shares. The balance types a bank states are listed per bank only when Didit has observed them.","banks":[{"id":"es-bbva","name":"BBVA","country":"ESP","segments":["personal","business"],"access":["one_time"],"history_days_max":60,"pending_transactions":true,"status":"operational"},{"id":"es-caixabank","name":"CaixaBank","country":"ESP","segments":["personal","business"],"access":["one_time"],"history_days_max":60,"pending_transactions":false,"status":"operational"},{"id":"es-santander","name":"Santander","country":"ESP","segments":["personal","business"],"access":["one_time"],"history_days_max":60,"pending_transactions":true,"status":"operational"}]}'), $result->toArray());
         self::assertSame('ESP', $result->country);
     }
+
+    public function testPhoneVerification(): void
+    {
+        $this->queueJson(200, '{"ES":{"name":"Spain","channels":{"sms":{"available":true,"price_usd":"0.0482","price_eur":"0.0445"},"whatsapp":{"available":true,"price_usd":"0.0380","price_eur":"0.0351"},"telegram":{"available":true,"price_usd":"0.0300","price_eur":"0.0277"},"viber":{"available":true,"price_usd":"0.0276","price_eur":"0.0255"},"voice":{"available":true,"price_usd":"0.1175","price_eur":"0.1085"}},"messages":{"sms_per_segment":{"price_usd":"0.0407","price_eur":"0.0376"},"whatsapp_per_message":{"price_usd":"0.0240","price_eur":"0.0222"}}},"LI":{"name":"Liechtenstein","channels":{"sms":{"available":false,"price_usd":null,"price_eur":null},"whatsapp":{"available":false,"price_usd":null,"price_eur":null},"telegram":{"available":true,"price_usd":"0.0300","price_eur":"0.0277"},"viber":{"available":true,"price_usd":"0.0276","price_eur":"0.0255"}},"messages":{"sms_per_segment":{"price_usd":null,"price_eur":null},"whatsapp_per_message":{"price_usd":"0.0117","price_eur":"0.0108"}}}}');
+
+        $result = $this->client->pricing->phoneVerification([
+            'if_none_match' => 'if_none_match-value',
+        ]);
+
+        $request = $this->lastRequest();
+        self::assertSame('GET', $request->getMethod());
+        self::assertSame('verification.didit.me', $request->getUri()->getHost());
+        self::assertSame('/v3/organization/phone-verification-pricing/', $request->getUri()->getPath());
+        self::assertSame([], $this->queryParams($request));
+        self::assertSame('', $request->getHeaderLine('x-api-key'));
+        self::assertSame('', $request->getHeaderLine('Authorization'));
+        self::assertSame('if_none_match-value', $request->getHeaderLine('If-None-Match'));
+        self::assertSame('', (string) $request->getBody());
+        self::assertSame($this->decoded('{"ES":{"name":"Spain","channels":{"sms":{"available":true,"price_usd":"0.0482","price_eur":"0.0445"},"whatsapp":{"available":true,"price_usd":"0.0380","price_eur":"0.0351"},"telegram":{"available":true,"price_usd":"0.0300","price_eur":"0.0277"},"viber":{"available":true,"price_usd":"0.0276","price_eur":"0.0255"},"voice":{"available":true,"price_usd":"0.1175","price_eur":"0.1085"}},"messages":{"sms_per_segment":{"price_usd":"0.0407","price_eur":"0.0376"},"whatsapp_per_message":{"price_usd":"0.0240","price_eur":"0.0222"}}},"LI":{"name":"Liechtenstein","channels":{"sms":{"available":false,"price_usd":null,"price_eur":null},"whatsapp":{"available":false,"price_usd":null,"price_eur":null},"telegram":{"available":true,"price_usd":"0.0300","price_eur":"0.0277"},"viber":{"available":true,"price_usd":"0.0276","price_eur":"0.0255"}},"messages":{"sms_per_segment":{"price_usd":null,"price_eur":null},"whatsapp_per_message":{"price_usd":"0.0117","price_eur":"0.0108"}}}}'), $result->data);
+    }
 }
