@@ -16,8 +16,8 @@ final class ProofOfAddressVerifyResponsePoaWarnings extends BaseModel
 {
     /**
      * Machine-readable risk code. Always-decline: `MISSING_ADDRESS_INFORMATION`, `POA_DOCUMENT_EXPIRED`,
-     * `INVALID_DOCUMENT_TYPE`, `UNABLE_TO_VALIDATE_DOCUMENT_AGE`, plus `UNABLE_TO_EXTRACT_ISSUE_DATE` and
-     * `POA_NAME_NOT_DETECTED` (fixed to decline on this endpoint).
+     * `INVALID_DOCUMENT_TYPE`, `UNABLE_TO_VALIDATE_DOCUMENT_AGE`, `FUTURE_ISSUE_DATE`, plus
+     * `UNABLE_TO_EXTRACT_ISSUE_DATE` and `POA_NAME_NOT_DETECTED` (fixed to decline on this endpoint).
      */
     public readonly ?string $risk;
 

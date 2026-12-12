@@ -25,12 +25,10 @@ final class BankLink extends BaseModel
     public readonly ?string $access;
 
     /**
-     * State of the link. `completed`, `cancelled`, `expired` and `failed` are final. A person who cancels
-     * or declines at the bank, whose bank cannot be reached or does not accept the sign-in, or who meets
-     * an unexpected error while the connection is completed, does not end the link: it stays `opened` and
-     * the person can try again. A first connection returns to the list of banks. A renewal returns to its
-     * own step, where the person can try the same bank again or choose Not now, which ends the link as
-     * `cancelled`.
+     * State of the link. `completed`, `cancelled`, `expired` and `failed` are final. If the last surviving
+     * bank of a link that is still open is erased, the link ends `cancelled` (`bank.link.cancelled`,
+     * `connection_ids` empty). A link that already completed stays `completed` after the erasure of its
+     * last bank, and its `connection_ids` falls back to `[connection_id]`.
      *
      * Known values: {@see BankLinkStatus}.
      */
@@ -57,6 +55,25 @@ final class BankLink extends BaseModel
      * link.
      */
     public readonly ?string $connectionId;
+
+    /**
+     * Every connection the link produced, first one first. `[connection_id]` for a link that shares one
+     * bank; one per bank for a link created with `allow_multiple_institutions`. Empty until the link
+     * completes, and for an open link whose last surviving bank was erased (it ends `cancelled`). A
+     * completed link whose banks were all erased lists only `[connection_id]`, the first connection (a
+     * deleted one).
+     *
+     * @var list<string>|null
+     */
+    public readonly ?array $connectionIds;
+
+    /**
+     * Whether the person may share several banks through this link. A link that already connected a bank
+     * completes with what was shared when it is cancelled, expires or fails; erasing the last surviving
+     * bank of a link that is still open ends it `cancelled` (`bank.link.cancelled`, `connection_ids`
+     * empty), and a link that already completed stays `completed` with `connection_ids` `[connection_id]`.
+     */
+    public readonly ?bool $allowMultipleInstitutions;
 
     /**
      * The connection a renewal link (`mode: renew`) targets, set when the link is created; `null` on a
@@ -96,6 +113,8 @@ final class BankLink extends BaseModel
         $this->clientToken = Hydrate::string($data['client_token'] ?? null);
         $this->expiresAt = Hydrate::dateTime($data['expires_at'] ?? null);
         $this->connectionId = Hydrate::string($data['connection_id'] ?? null);
+        $this->connectionIds = Hydrate::list($data['connection_ids'] ?? null, Hydrate::string(...));
+        $this->allowMultipleInstitutions = Hydrate::bool($data['allow_multiple_institutions'] ?? null);
         $this->renewsConnectionId = Hydrate::string($data['renews_connection_id'] ?? null);
         $this->checkId = Hydrate::string($data['check_id'] ?? null);
         $this->reused = Hydrate::bool($data['reused'] ?? null);

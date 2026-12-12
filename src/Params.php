@@ -165,6 +165,7 @@ namespace Didit;
  *     duplicates?: string,
  *     allow_one_time_fallback?: bool,
  *     accept_reduced_grant?: bool,
+ *     allow_multiple_institutions?: bool,
  *     sandbox?: BankLinkCreateRequestSandbox,
  * }
  * @phpstan-type BankLinkCreateRequestSandbox array{
