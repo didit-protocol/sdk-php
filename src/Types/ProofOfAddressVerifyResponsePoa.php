@@ -57,8 +57,11 @@ final class ProofOfAddressVerifyResponsePoa extends BaseModel
     public readonly ?string $issuer;
 
     /**
-     * Document issue date (`YYYY-MM-DD`). `null` when it could not be extracted, that declines with
-     * `UNABLE_TO_EXTRACT_ISSUE_DATE` on this endpoint.
+     * Document issue date (`YYYY-MM-DD`). When a utility bill, bank statement, or other POA document omits
+     * an explicit issuance date, falls back in order to the billing/service/statement period end date (or
+     * the commencement/effective date on a lease, rental, or insurance agreement), the first day of the
+     * billing/reference month (`YYYY-MM-01`), or (for utility bills only) a conservative estimate 30 days
+     * before the payment due date.
      */
     public readonly ?string $issueDate;
 

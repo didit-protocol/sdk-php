@@ -7,12 +7,10 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * State of the link. `completed`, `cancelled`, `expired` and `failed` are final. A person who cancels
- * or declines at the bank, whose bank cannot be reached or does not accept the sign-in, or who meets
- * an unexpected error while the connection is completed, does not end the link: it stays `opened` and
- * the person can try again. A first connection returns to the list of banks. A renewal returns to its
- * own step, where the person can try the same bank again or choose Not now, which ends the link as
- * `cancelled`.
+ * State of the link. `completed`, `cancelled`, `expired` and `failed` are final. If the last surviving
+ * bank of a link that is still open is erased, the link ends `cancelled` (`bank.link.cancelled`,
+ * `connection_ids` empty). A link that already completed stays `completed` after the erasure of its
+ * last bank, and its `connection_ids` falls back to `[connection_id]`.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

@@ -113,7 +113,10 @@ final class Bank extends BaseResource
      *
      * Cancels a link that is not completed yet; its url and token stop working. Cancelling a link that is
      * already cancelled, expired, failed or completed answers `200` and returns it unchanged, so it is
-     * safe to repeat. A completed link keeps its connection.
+     * safe to repeat. A completed link keeps its connection. On a link created with
+     * `allow_multiple_institutions` that already connected at least one bank, cancelling, expiring or
+     * failing it completes it instead (`status` `completed`, `bank.link.completed`, `connection_ids` of
+     * the banks already connected): what the person shared is never undone.
      *
      * `POST /v3/bank/links/{id}/cancel/`
      *
@@ -139,7 +142,7 @@ final class Bank extends BaseResource
      * Test Bank: you choose the Test Bank customer (`persona`) and how the link ends (`outcome`). The link
      * goes through the same completion code as a real bank sign-in, so the connection, its accounts, the
      * first sync and the `bank.*` webhooks happen exactly as they would for a real person. Answers the
-     * link, so read `status` and `connection_id`.
+     * link, so read `status`, `connection_id` and `connection_ids`.
      *
      * `POST /v3/bank/links/{id}/simulate/`
      *
