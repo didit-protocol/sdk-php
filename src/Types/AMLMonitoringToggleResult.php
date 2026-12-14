@@ -38,7 +38,10 @@ final class AMLMonitoringToggleResult extends BaseModel
     /** Yearly monitoring cost of the profiles that will become monitored. */
     public readonly ?float $estimatedAnnualMonitoringCostUsd;
 
-    /** Whether the organization balance covers the screening plus the first year of monitoring. */
+    /**
+     * Whether available funding covers the screening plus the first year of monitoring (see [AWS
+     * Marketplace funding](/console/billing#pay-through-aws-marketplace)).
+     */
     public readonly ?bool $balanceSufficient;
 
     /**
