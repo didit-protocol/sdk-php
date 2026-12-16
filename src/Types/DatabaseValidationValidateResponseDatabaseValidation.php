@@ -32,8 +32,10 @@ final class DatabaseValidationValidateResponseDatabaseValidation extends BaseMod
     /**
      * Derived from the results: `two_by_two` when ≥2 distinct services produced a full match (on the
      * identification number, on full name + date of birth together, or on the address without
-     * contradictions); `one_by_one` otherwise. (The request field of the same name is deprecated and
-     * ignored.).
+     * contradictions); `one_by_one` otherwise. `mex_sat_taxpayer_lists`, a screening, counts only when it
+     * is the only service named. `not_enabled` when the request named another service beside
+     * `mex_sat_taxpayer_lists` and only the screening returned a result. (The request field of the same
+     * name is deprecated and ignored.).
      *
      * Known values: {@see DatabaseValidationValidateResponseDatabaseValidationValidationType}.
      */
@@ -65,8 +67,9 @@ final class DatabaseValidationValidateResponseDatabaseValidation extends BaseMod
      * Shape depends on `save_api_request`. **`true` (default):** an array of per-service objects
      * (`service_id`, `service_name`, `validation`, `outcome_code`, `outcome_detail`, `source_data`).
      * **`false`:** a single flat object merging the field-level results of all services (`{"full_name":
-     * "full_match", ...}`). For Costa Rica (`cri_cedula`), a DIMEX or a cédula the electoral roll does not
-     * hold is looked up in the national taxpayer registry.
+     * "full_match", ...}`), except for a request that names `mex_sat_taxpayer_lists`, which gets the
+     * per-service array either way. For Costa Rica (`cri_cedula`), a DIMEX or a cédula the electoral roll
+     * does not hold is looked up in the national taxpayer registry.
      *
      * @var array<string, string>|list<DatabaseValidationValidateResponseDatabaseValidationValidations>|null
      */
@@ -103,7 +106,8 @@ final class DatabaseValidationValidateResponseDatabaseValidation extends BaseMod
 
     /**
      * Fraction (0.0-1.0) of attempted services that produced a full match (on the identification number,
-     * on full name + date of birth together, or on the address without contradictions). **Only present
+     * on full name + date of birth together, or on the address without contradictions).
+     * `mex_sat_taxpayer_lists`, a screening, counts only when it is the only service named. **Only present
      * when the request explicitly sent `services`.**.
      */
     public readonly ?float $matchScore;

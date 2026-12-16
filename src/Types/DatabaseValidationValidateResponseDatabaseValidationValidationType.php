@@ -9,8 +9,10 @@ namespace Didit\Types;
 /**
  * Derived from the results: `two_by_two` when ≥2 distinct services produced a full match (on the
  * identification number, on full name + date of birth together, or on the address without
- * contradictions); `one_by_one` otherwise. (The request field of the same name is deprecated and
- * ignored.).
+ * contradictions); `one_by_one` otherwise. `mex_sat_taxpayer_lists`, a screening, counts only when it
+ * is the only service named. `not_enabled` when the request named another service beside
+ * `mex_sat_taxpayer_lists` and only the screening returned a result. (The request field of the same
+ * name is deprecated and ignored.).
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
@@ -19,6 +21,8 @@ final class DatabaseValidationValidateResponseDatabaseValidationValidationType
     public const ONE_BY_ONE = 'one_by_one';
 
     public const TWO_BY_TWO = 'two_by_two';
+
+    public const NOT_ENABLED = 'not_enabled';
 
     private function __construct()
     {
