@@ -11,7 +11,8 @@ namespace Didit\Types;
  * `90-100` CRITICAL. `UNKNOWN` is the lowest band, not a separate no-data state: `risk_score` 0 (the
  * common clean-address case) means no adverse assessment, while a non-zero score in the 1-9 range is a
  * real but sub-LOW signal - read the `risk_score`, not just the band. Never treat `UNKNOWN` as an
- * affirmative low-risk or clear rating; do not display it as a pass.
+ * affirmative low-risk or clear rating; do not display it as a pass. A low band with `sanctions_hit`
+ * true is a sanctions hit, not a clear.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

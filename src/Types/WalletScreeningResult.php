@@ -30,8 +30,11 @@ final class WalletScreeningResult extends BaseModel
     public readonly ?string $screeningType;
 
     /**
-     * Normalised 0-100 risk score. Higher means greater exposure to risky entities. Merkle Science grades
-     * an address 0-5, which maps to 0, 15, 35, 55, 75 or 95.
+     * Normalised 0-100 risk score: the screening provider's own risk grade for the screened address (a 0-5
+     * grade maps to 0, 15, 35, 55, 75 or 95). Higher means higher risk. Exposure to sanctioned or other
+     * risky entities through the address's funds is reported separately, in `sanctions_hit`,
+     * `source_of_funds` and `destination_of_funds`, and a small indirect exposure may not raise the grade:
+     * an address can score 0 and still have `sanctions_hit` true.
      */
     public readonly ?int $riskScore;
 
@@ -40,7 +43,8 @@ final class WalletScreeningResult extends BaseModel
      * `90-100` CRITICAL. `UNKNOWN` is the lowest band, not a separate no-data state: `risk_score` 0 (the
      * common clean-address case) means no adverse assessment, while a non-zero score in the 1-9 range is a
      * real but sub-LOW signal - read the `risk_score`, not just the band. Never treat `UNKNOWN` as an
-     * affirmative low-risk or clear rating; do not display it as a pass.
+     * affirmative low-risk or clear rating; do not display it as a pass. A low band with `sanctions_hit`
+     * true is a sanctions hit, not a clear.
      *
      * Known values: {@see WalletScreeningResultSeverity}.
      */
