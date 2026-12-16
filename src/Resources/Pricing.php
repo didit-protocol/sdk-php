@@ -19,6 +19,7 @@ use Didit\Types;
  *
  * @phpstan-import-type PricingBankVerificationCountryCoverageParams from Params
  * @phpstan-import-type PricingBankVerificationCoverageParams from Params
+ * @phpstan-import-type PricingIdVerificationMethodsParams from Params
  * @phpstan-import-type PricingKybRegistryParams from Params
  * @phpstan-import-type PricingPhoneVerificationParams from Params
  * @phpstan-import-type PricingPriceBookParams from Params
@@ -185,5 +186,34 @@ final class Pricing extends BaseResource
         ), [], $params, $options);
 
         return JsonResponse::fromResponse($response);
+    }
+
+    /**
+     * Get ID verification and digital ID wallet prices (public, unauthenticated).
+     *
+     * Returns the customer list price of a document verification and of every digital ID wallet (national
+     * eIDs, bank IDs and government wallets), with the countries each wallet covers, its level of
+     * assurance and whether it is available in production today. Use it to quote ID verification before
+     * you build a workflow, or to show wallet prices in your own product.
+     *
+     * `GET /v3/organization/id-verification-methods-pricing/`
+     *
+     * @param PricingIdVerificationMethodsParams $params
+     *
+     * @throws DiditException
+     * @throws \InvalidArgumentException when a path parameter is empty, "." or "..", or a parameter value cannot be encoded
+     */
+    public function idVerificationMethods(
+        array $params = [],
+        ?RequestOptions $options = null,
+    ): Types\IdVerificationMethodsPricing {
+        $response = $this->requester->request(new Operation(
+            method: 'GET',
+            path: '/v3/organization/id-verification-methods-pricing/',
+            auth: 'none',
+            headers: ['if_none_match' => 'If-None-Match'],
+        ), [], $params, $options);
+
+        return Types\IdVerificationMethodsPricing::fromResponse($response);
     }
 }

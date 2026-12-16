@@ -139,4 +139,26 @@ final class PricingTest extends GeneratedTestCase
         self::assertSame('', (string) $request->getBody());
         self::assertSame($this->decoded('{"ES":{"name":"Spain","channels":{"sms":{"available":true,"price_usd":"0.0482","price_eur":"0.0445"},"whatsapp":{"available":true,"price_usd":"0.0380","price_eur":"0.0351"},"telegram":{"available":true,"price_usd":"0.0300","price_eur":"0.0277"},"viber":{"available":true,"price_usd":"0.0276","price_eur":"0.0255"},"voice":{"available":true,"price_usd":"0.1175","price_eur":"0.1085"}},"messages":{"sms_per_segment":{"price_usd":"0.0407","price_eur":"0.0376"},"whatsapp_per_message":{"price_usd":"0.0240","price_eur":"0.0222"}}},"LI":{"name":"Liechtenstein","channels":{"sms":{"available":false,"price_usd":null,"price_eur":null},"whatsapp":{"available":false,"price_usd":null,"price_eur":null},"telegram":{"available":true,"price_usd":"0.0300","price_eur":"0.0277"},"viber":{"available":true,"price_usd":"0.0276","price_eur":"0.0255"}},"messages":{"sms_per_segment":{"price_usd":null,"price_eur":null},"whatsapp_per_message":{"price_usd":"0.0117","price_eur":"0.0108"}}}}'), $result->data);
     }
+
+    public function testIdVerificationMethods(): void
+    {
+        $this->queueJson(200, '{"currency":"USD","document":{"price_usd":0.15,"free_tier_monthly":0},"wallets":[{"id":"mitid","name":"MitID","countries":["DNK"],"availability":"available","level_of_assurance":"substantial","price_usd":0.25,"price_is_placeholder":false},{"id":"eudi","name":"EUDI Wallet","countries":["AUT","BEL","BGR","HRV","CYP","CZE","DNK","EST","FIN","FRA","DEU","GRC","HUN","IRL","ITA","LVA","LTU","LUX","MLT","NLD","POL","PRT","ROU","SVK","SVN","ESP","SWE","ISL","LIE","NOR"],"availability":"coming_soon","level_of_assurance":"high","price_usd":0.15,"price_is_placeholder":false}]}');
+
+        $result = $this->client->pricing->idVerificationMethods([
+            'if_none_match' => 'if_none_match-value',
+        ]);
+
+        $request = $this->lastRequest();
+        self::assertSame('GET', $request->getMethod());
+        self::assertSame('verification.didit.me', $request->getUri()->getHost());
+        self::assertSame('/v3/organization/id-verification-methods-pricing/', $request->getUri()->getPath());
+        self::assertSame([], $this->queryParams($request));
+        self::assertSame('', $request->getHeaderLine('x-api-key'));
+        self::assertSame('', $request->getHeaderLine('Authorization'));
+        self::assertSame('if_none_match-value', $request->getHeaderLine('If-None-Match'));
+        self::assertSame('', (string) $request->getBody());
+        self::assertSame(200, $result->rawResponse()?->status);
+        self::assertSame($this->decoded('{"currency":"USD","document":{"price_usd":0.15,"free_tier_monthly":0},"wallets":[{"id":"mitid","name":"MitID","countries":["DNK"],"availability":"available","level_of_assurance":"substantial","price_usd":0.25,"price_is_placeholder":false},{"id":"eudi","name":"EUDI Wallet","countries":["AUT","BEL","BGR","HRV","CYP","CZE","DNK","EST","FIN","FRA","DEU","GRC","HUN","IRL","ITA","LVA","LTU","LUX","MLT","NLD","POL","PRT","ROU","SVK","SVN","ESP","SWE","ISL","LIE","NOR"],"availability":"coming_soon","level_of_assurance":"high","price_usd":0.15,"price_is_placeholder":false}]}'), $result->toArray());
+        self::assertSame('USD', $result->currency);
+    }
 }
