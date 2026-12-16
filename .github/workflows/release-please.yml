@@ -53,7 +53,7 @@ jobs:
           done
           echo "::warning::No GitHub release v${version:-?} after 15 minutes: publish.yml has not tagged the merged release (see its run). Release Please did not run; it runs on the next push to main, or start this workflow by hand once the release exists."
           echo "ready=false" >> "$GITHUB_OUTPUT"
-      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+      - uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
         if: steps.released.outputs.ready == 'true'
         with:
           config-file: release-please-config.json
