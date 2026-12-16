@@ -2232,6 +2232,9 @@ namespace Didit;
  * @phpstan-type PricingBankVerificationCoverageParams array{
  *     if_none_match?: string,
  * }
+ * @phpstan-type PricingIdVerificationMethodsParams array{
+ *     if_none_match?: string,
+ * }
  * @phpstan-type PricingKybRegistryParams array{
  *     if_none_match?: string,
  * }
