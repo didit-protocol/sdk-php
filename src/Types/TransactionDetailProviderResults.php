@@ -26,10 +26,17 @@ final class TransactionDetailProviderResults extends BaseModel
     /** The `status` field. */
     public readonly ?string $status;
 
-    /** The `severity` field. */
+    /**
+     * The provider result's severity. On `WALLET_SCREENING` and `TRANSACTION_SCREENING` results, a low
+     * band with `payload.sanctions_hit` true is a sanctions hit, not a clear.
+     */
     public readonly ?string $severity;
 
-    /** The `score` field. */
+    /**
+     * The provider result's 0-100 score. On `WALLET_SCREENING` and `TRANSACTION_SCREENING` results it is
+     * the screening provider's own risk grade; a sanctions hit, including exposure through the address's
+     * funds, is reported separately in `payload.sanctions_hit`.
+     */
     public readonly ?int $score;
 
     /** The `summary` field. */
