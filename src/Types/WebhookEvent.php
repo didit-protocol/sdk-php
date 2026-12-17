@@ -116,6 +116,8 @@ final class WebhookEvent
 
     public const CONTACT_CONSENT_UPDATED = 'contact.consent.updated';
 
+    public const WALLET_ALERT_TRIGGERED = 'wallet.alert.triggered';
+
     private function __construct()
     {
     }

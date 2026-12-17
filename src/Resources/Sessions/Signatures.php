@@ -92,7 +92,8 @@ final class Signatures extends BaseResource
      * Download a signature image.
      *
      * Download the signature or initials a signer applied to a field, as PNG. Use the `image_url` of the
-     * field in `signatures[].documents[].fields[]`. Needs `read:sessions`; your API key works.
+     * field in `signatures[].documents[].fields[]`. Your custom-access API key needs **Sessions** read,
+     * **Media** read and **Decisions** read.
      *
      * `GET /v3/session/{sessionId}/signatures/{nodeId}/fields/{fieldId}/image/`
      *
