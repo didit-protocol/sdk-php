@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.62.0](https://github.com/didit-protocol/sdk-php/compare/v2.61.0...v2.62.0) (2026-12-17)
+
+
+### Features
+
+* **webhooks:** read connection_ids from bank.link events ([6ffd94b](https://github.com/didit-protocol/sdk-php/commit/6ffd94b6529ce41d494cb8b128ec0fd741091517))
+
 ## [2.61.0](https://github.com/didit-protocol/sdk-php/compare/v2.60.0...v2.61.0) (2026-12-17)
 
 
