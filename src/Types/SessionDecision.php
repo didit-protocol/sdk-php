@@ -221,7 +221,9 @@ final class SessionDecision extends BaseModel
      * **Array of questionnaire response reports**, always a JSON array, never a singular `questionnaire`
      * object. `null` until at least one questionnaire step has produced data. Each item is the full
      * report, including `node_id`, the questionnaire metadata, sections with form elements, and the user's
-     * answers.
+     * answers. Items are grouped by the path the user submitted, in the order the questionnaire graph
+     * visits them: each item sits under the section header the user actually passed before reaching it, so
+     * an answer in one branch never appears under another branch's header.
      *
      * @var list<SessionDecisionQuestionnaireResponses>|null
      */
