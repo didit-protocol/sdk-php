@@ -21,6 +21,16 @@ abstract class BankLinkEvent extends BankEvent
     public readonly ?string $connectionId;
 
     /**
+     * Every connection the link produced, first one first: one per bank on a link created with
+     * `allow_multiple_institutions`, and only `connectionId` on a link that shares one bank. Empty
+     * until the link completes. Null on an event stored before the field existed: use `connectionId`
+     * then.
+     *
+     * @var list<string>|null
+     */
+    public readonly ?array $connectionIds;
+
+    /**
      * The connection a renewal link targets, set when the link was created; null on a link that renews
      * nothing. Absent on an event stored before the field existed: an older failed, cancelled or expired
      * renewal event carries that connection in `connectionId`.
@@ -45,6 +55,7 @@ abstract class BankLinkEvent extends BankEvent
         $this->linkId = Hydrate::string($data['link_id'] ?? null);
         $this->status = Hydrate::string($data['status'] ?? null);
         $this->connectionId = Hydrate::string($data['connection_id'] ?? null);
+        $this->connectionIds = Hydrate::list($data['connection_ids'] ?? null, Hydrate::string(...));
         $this->renewsConnectionId = Hydrate::string($data['renews_connection_id'] ?? null);
         $this->checkId = Hydrate::string($data['check_id'] ?? null);
         $this->errorCode = Hydrate::string($data['error_code'] ?? null);
