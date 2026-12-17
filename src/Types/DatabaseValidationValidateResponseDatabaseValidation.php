@@ -76,10 +76,10 @@ final class DatabaseValidationValidateResponseDatabaseValidation extends BaseMod
     public readonly ?array $validations;
 
     /**
-     * `DATABASE_VALIDATION_NO_MATCH` or `DATABASE_VALIDATION_PARTIAL_MATCH` when applicable. A full match
-     * can still carry warnings: the partial-match warning when `per_dni` or `bra_cpf` confirmed the number
-     * under another holder's name while another service matched in full, or a warning about another
-     * service's superseded-document or unconfirmed answer.
+     * `DATABASE_VALIDATION_NO_MATCH` or `DATABASE_VALIDATION_PARTIAL_MATCH` when applicable, and
+     * `COULD_NOT_PERFORM_DATABASE_VALIDATION` when the request is left with nothing to compare because a
+     * check could not be performed, for example when the only selected service came back
+     * `REGISTRY_UNAVAILABLE`.
      *
      * @var list<DatabaseValidationValidateResponseDatabaseValidationWarnings>|null
      */
