@@ -140,12 +140,11 @@ final class TransactionDetail extends BaseModel
     public readonly ?array $metadata;
 
     /**
-     * The `custom_properties` you supplied at create time. Each key is addressable in rule conditions as
-     * `custom_values.<key>`.
-     *
-     * @var array<string, mixed>|null
+     * Your `custom_properties` plus screening results. Use `custom_values.<key>` in rule conditions.
+     * Exchange fields appear after wallet screening and reflect only the screened wallet's own
+     * attribution, never its counterparties.
      */
-    public readonly ?array $props;
+    public readonly ?TransactionDetailProps $props;
 
     /**
      * Tags attached to the transaction (manually or by rules).
@@ -275,7 +274,7 @@ final class TransactionDetail extends BaseModel
         $this->decisionReasonLabel = Hydrate::string($data['decision_reason_label'] ?? null);
         $this->vendorData = Hydrate::string($data['vendor_data'] ?? null);
         $this->metadata = Hydrate::assoc($data['metadata'] ?? null);
-        $this->props = Hydrate::assoc($data['props'] ?? null);
+        $this->props = Hydrate::model($data['props'] ?? null, TransactionDetailProps::class);
         $this->tags = Hydrate::list($data['tags'] ?? null, static fn (mixed $v) => Hydrate::model($v, TransactionDetailTags::class));
         $this->parties = Hydrate::list($data['parties'] ?? null, static fn (mixed $v) => Hydrate::model($v, TransactionDetailParties::class));
         $this->paymentMethods = Hydrate::list($data['payment_methods'] ?? null, static fn (mixed $v) => Hydrate::model($v, TransactionDetailPaymentMethods::class));

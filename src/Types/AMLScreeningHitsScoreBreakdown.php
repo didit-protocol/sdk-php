@@ -14,6 +14,27 @@ use Didit\Core\Hydrate;
  */
 final class AMLScreeningHitsScoreBreakdown extends BaseModel
 {
+    /**
+     * Fields compared for a person hit. Possible values are name, date_of_birth, country and
+     * document_number.
+     *
+     * @var list<string>|null
+     */
+    public readonly ?array $comparedFields;
+
+    /**
+     * Fields unavailable for comparison because the source listing lacks them.
+     *
+     * @var list<string>|null
+     */
+    public readonly ?array $sourceMissingFields;
+
+    /**
+     * Explanation for a person hit when neither date of birth nor document number was compared. Otherwise
+     * null. Company hits have no label. This note does not affect scoring or review routing.
+     */
+    public readonly ?string $matchBasis;
+
     /** Raw name similarity percentage (0-100). */
     public readonly ?int $nameScore;
 
@@ -69,6 +90,9 @@ final class AMLScreeningHitsScoreBreakdown extends BaseModel
     public function __construct(array $data)
     {
         parent::__construct($data);
+        $this->comparedFields = Hydrate::list($data['compared_fields'] ?? null, Hydrate::string(...));
+        $this->sourceMissingFields = Hydrate::list($data['source_missing_fields'] ?? null, Hydrate::string(...));
+        $this->matchBasis = Hydrate::string($data['match_basis'] ?? null);
         $this->nameScore = Hydrate::int($data['name_score'] ?? null);
         $this->nameWeight = Hydrate::int($data['name_weight'] ?? null);
         $this->nameWeightNormalized = Hydrate::float($data['name_weight_normalized'] ?? null);
