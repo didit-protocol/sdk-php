@@ -262,6 +262,13 @@ final class SessionDecisionIdVerifications extends BaseModel
     public readonly ?array $barcodes;
 
     /**
+     * Whether the capture requested the forgery check. If `false`, the caller disabled it and
+     * `document_liveness` is `null`. If `true`, check the scores for the result. A null flag means the
+     * request setting is unknown.
+     */
+    public readonly ?bool $documentLivenessRequested;
+
+    /**
      * @param array<string, mixed> $data the decoded JSON object
      */
     public function __construct(array $data)
@@ -319,5 +326,6 @@ final class SessionDecisionIdVerifications extends BaseModel
         $this->region = Hydrate::string($data['region'] ?? null);
         $this->extractedData = Hydrate::assoc($data['extracted_data'] ?? null);
         $this->barcodes = Hydrate::list($data['barcodes'] ?? null, Hydrate::assoc(...));
+        $this->documentLivenessRequested = Hydrate::bool($data['document_liveness_requested'] ?? null);
     }
 }

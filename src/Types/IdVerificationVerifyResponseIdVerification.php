@@ -160,6 +160,12 @@ final class IdVerificationVerifyResponseIdVerification extends BaseModel
     public readonly ?array $barcodes;
 
     /**
+     * Effective value of `perform_document_liveness` (default `true`). A value of `false` means the caller
+     * disabled the forgery check.
+     */
+    public readonly ?bool $documentLivenessRequested;
+
+    /**
      * @param array<string, mixed> $data the decoded JSON object
      */
     public function __construct(array $data)
@@ -199,5 +205,6 @@ final class IdVerificationVerifyResponseIdVerification extends BaseModel
         $this->parsedAddress = Hydrate::model($data['parsed_address'] ?? null, IdVerificationVerifyResponseIdVerificationParsedAddress::class);
         $this->warnings = Hydrate::list($data['warnings'] ?? null, static fn (mixed $v) => Hydrate::model($v, IdVerificationVerifyResponseIdVerificationWarnings::class));
         $this->barcodes = Hydrate::list($data['barcodes'] ?? null, static fn (mixed $v) => Hydrate::model($v, IdVerificationVerifyResponseIdVerificationBarcodes::class));
+        $this->documentLivenessRequested = Hydrate::bool($data['document_liveness_requested'] ?? null);
     }
 }
