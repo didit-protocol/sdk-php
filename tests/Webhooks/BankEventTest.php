@@ -78,6 +78,36 @@ final class BankEventTest extends TestCase
         }
     }
 
+    public function testBankLinkConnectionIds(): void
+    {
+        $first = 'cccccccc-0000-4000-8000-000000000001';
+        $second = 'cccccccc-0000-4000-8000-000000000002';
+        $cases = [
+            [EventType::BANK_LINK_COMPLETED, ['connection_id' => $first, 'connection_ids' => [$first, $second]], [$first, $second]],
+            [EventType::BANK_LINK_COMPLETED, ['connection_id' => $first, 'connection_ids' => [$first]], [$first]],
+            [EventType::BANK_LINK_CANCELLED, ['connection_id' => null, 'connection_ids' => []], []],
+            [EventType::BANK_LINK_EXPIRED, ['connection_id' => null, 'connection_ids' => []], []],
+            [EventType::BANK_LINK_FAILED, ['connection_id' => null, 'connection_ids' => []], []],
+            // Stored before connection_ids existed.
+            [EventType::BANK_LINK_COMPLETED, ['connection_id' => $first], null],
+            [EventType::BANK_LINK_FAILED, ['connection_id' => null], null],
+        ];
+        foreach ($cases as [$type, $data, $expected]) {
+            $event = Event::fromPayload([
+                'event_id' => '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+                'timestamp' => 1760702400,
+                'created_at' => 1760702400,
+                'application_id' => '0b5e8d2c-1f4a-4c3b-9d6e-2a7f8c1b3e5d',
+                'environment' => 'live',
+                'webhook_type' => $type,
+                'data' => ['link_id' => 'bbbbbbbb-0000-4000-8000-00000000000b', ...$data],
+            ]);
+            self::assertInstanceOf(BankLinkEvent::class, $event);
+            self::assertSame($expected, $event->connectionIds);
+            self::assertSame($data['connection_id'], $event->connectionId);
+        }
+    }
+
     public function testBankConnectionCreatedEvent(): void
     {
         $event = $this->event(EventType::BANK_CONNECTION_CREATED);
