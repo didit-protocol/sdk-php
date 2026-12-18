@@ -19,6 +19,7 @@ use Didit\Types;
 /**
  * The `messages.templates` resource.
  *
+ * @phpstan-import-type CreateMessageTemplateRequest from Params
  * @phpstan-import-type MessagesTemplatesListParams from Params
  * @phpstan-import-type UpdateMessageTemplateRequest from Params
  */
@@ -46,6 +47,34 @@ final class Templates extends BaseResource
             path: '/v3/messages/templates/',
             query: ['status' => 'status', 'channel' => 'channel', 'locale' => 'locale', 'limit' => 'limit', 'offset' => 'offset'],
         ), [], $params, $options, static fn (mixed $v) => Hydrate::model($v, Types\MessageTemplate::class));
+    }
+
+    /**
+     * Create a message template.
+     *
+     * One message, written once, with a text per channel (SMS, WhatsApp, email) and language. Name your
+     * own `{{variables}}` (letters, digits and `_`) and give an example of each in `variable_examples`:
+     * WhatsApp reviews each WhatsApp text with them, so a WhatsApp text cannot be sent until it is
+     * approved (see `whatsapp.status`). Send a message from the template with `template_id` and
+     * `variables` on `POST /v3/messages/`.
+     *
+     * `POST /v3/messages/templates/`
+     *
+     * @param CreateMessageTemplateRequest $params
+     *
+     * @throws DiditException
+     * @throws \InvalidArgumentException when a path parameter is empty, "." or "..", or a parameter value cannot be encoded
+     */
+    public function create(array $params, ?RequestOptions $options = null): Types\MessageTemplate
+    {
+        $response = $this->requester->request(new Operation(
+            method: 'POST',
+            path: '/v3/messages/templates/',
+            bodyTypes: ['json'],
+            jsonHints: ['variable_examples' => ['o'], 'contents' => ['l', ['o']]],
+        ), [], $params, $options);
+
+        return Types\MessageTemplate::fromResponse($response);
     }
 
     /**

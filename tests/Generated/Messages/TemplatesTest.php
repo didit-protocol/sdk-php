@@ -47,6 +47,38 @@ final class TemplatesTest extends GeneratedTestCase
         self::assertSame($this->decoded('{"count":1,"next":null,"previous":null,"results":[{"id":"3f2c8a7e-5b1d-4c9a-8e6f-2a1b3c4d5e6f","name":"name-value","description":"description-value","channels":["sms"],"languages":["languages-value"],"variables":["variables-value"],"variable_examples":{"key":"variable_examples-value"},"whatsapp":{"status":"draft","reason":"reason-value"},"version":1,"contents":[{"channel":"sms","language":"language-value","subject":"subject-value","body":"body-value","whatsapp":{"status":"draft","reason":"reason-value"},"updated_at":"2026-01-15T10:30:00Z"}],"created_at":"2026-01-15T10:30:00Z","updated_at":"2026-01-15T10:30:00Z"}]}'), $result->toArray());
     }
 
+    public function testCreate(): void
+    {
+        $this->queueJson(201, '{"id":"3b7f2c1e-9d4a-4e6b-8a15-6c0d2f9e7a42","name":"Order shipped","description":"Sent when an order leaves the warehouse.","channels":["email","sms","whatsapp"],"languages":["en"],"variables":["order_number","customer"],"variable_examples":{"customer":"Ana","order_number":"1042"},"whatsapp":{"status":"pending","reason":""},"version":1,"contents":[{"channel":"email","language":"en","subject":"Order {{order_number}} ships today","body":"Hi {{customer}},\\n\\nyour order {{order_number}} ships today.","whatsapp":null,"updated_at":"2026-11-21T10:00:00Z"},{"channel":"sms","language":"en","subject":null,"body":"Hi {{customer}}, order {{order_number}} ships today.","whatsapp":null,"updated_at":"2026-11-21T10:00:00Z"},{"channel":"whatsapp","language":"en","subject":null,"body":"Hi {{customer}}, order {{order_number}} ships today.","whatsapp":{"status":"pending","reason":""},"updated_at":"2026-11-21T10:00:00Z"}],"created_at":"2026-11-21T10:00:00Z","updated_at":"2026-11-21T10:00:00Z"}');
+
+        $result = $this->client->messages->templates->create([
+            'name' => 'name-value',
+            'description' => 'description-value',
+            'variable_examples' => [
+                'key' => 'variable_examples-value',
+            ],
+            'contents' => [
+                [
+                    'channel' => 'sms',
+                    'language' => 'language-value',
+                    'body' => 'body-value',
+                ],
+            ],
+        ]);
+
+        $request = $this->lastRequest();
+        self::assertSame('POST', $request->getMethod());
+        self::assertSame('verification.didit.me', $request->getUri()->getHost());
+        self::assertSame('/v3/messages/templates/', $request->getUri()->getPath());
+        self::assertSame([], $this->queryParams($request));
+        self::assertSame(self::API_KEY, $request->getHeaderLine('x-api-key'));
+        self::assertSame('application/json', $request->getHeaderLine('Content-Type'));
+        self::assertSame('{"name":"name-value","description":"description-value","variable_examples":{"key":"variable_examples-value"},"contents":[{"channel":"sms","language":"language-value","body":"body-value"}]}', $this->canonicalBody($request));
+        self::assertSame(201, $result->rawResponse()?->status);
+        self::assertSame($this->decoded('{"id":"3b7f2c1e-9d4a-4e6b-8a15-6c0d2f9e7a42","name":"Order shipped","description":"Sent when an order leaves the warehouse.","channels":["email","sms","whatsapp"],"languages":["en"],"variables":["order_number","customer"],"variable_examples":{"customer":"Ana","order_number":"1042"},"whatsapp":{"status":"pending","reason":""},"version":1,"contents":[{"channel":"email","language":"en","subject":"Order {{order_number}} ships today","body":"Hi {{customer}},\\n\\nyour order {{order_number}} ships today.","whatsapp":null,"updated_at":"2026-11-21T10:00:00Z"},{"channel":"sms","language":"en","subject":null,"body":"Hi {{customer}}, order {{order_number}} ships today.","whatsapp":null,"updated_at":"2026-11-21T10:00:00Z"},{"channel":"whatsapp","language":"en","subject":null,"body":"Hi {{customer}}, order {{order_number}} ships today.","whatsapp":{"status":"pending","reason":""},"updated_at":"2026-11-21T10:00:00Z"}],"created_at":"2026-11-21T10:00:00Z","updated_at":"2026-11-21T10:00:00Z"}'), $result->toArray());
+        self::assertSame('3b7f2c1e-9d4a-4e6b-8a15-6c0d2f9e7a42', $result->id);
+    }
+
     public function testRetrieve(): void
     {
         $this->queueJson(200, '{"id":"3b7f2c1e-9d4a-4e6b-8a15-6c0d2f9e7a42","name":"Order shipped","description":"Sent when an order leaves the warehouse.","channels":["email","sms","whatsapp"],"languages":["en"],"variables":["order_number","customer"],"variable_examples":{"customer":"Ana","order_number":"1042"},"whatsapp":{"status":"pending","reason":""},"version":1,"contents":[{"channel":"email","language":"en","subject":"Order {{order_number}} ships today","body":"Hi {{customer}},\\n\\nyour order {{order_number}} ships today.","whatsapp":null,"updated_at":"2026-11-21T10:00:00Z"},{"channel":"sms","language":"en","subject":null,"body":"Hi {{customer}}, order {{order_number}} ships today.","whatsapp":null,"updated_at":"2026-11-21T10:00:00Z"},{"channel":"whatsapp","language":"en","subject":null,"body":"Hi {{customer}}, order {{order_number}} ships today.","whatsapp":{"status":"pending","reason":""},"updated_at":"2026-11-21T10:00:00Z"}],"created_at":"2026-11-21T10:00:00Z","updated_at":"2026-11-21T10:00:00Z"}');

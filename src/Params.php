@@ -720,6 +720,12 @@ namespace Didit;
  *     tags?: list<string>,
  *     team?: string|null,
  * }
+ * @phpstan-type CreateMessageTemplateRequest array{
+ *     name: string,
+ *     description?: string,
+ *     variable_examples?: array<string, string>,
+ *     contents: list<MessageTemplateContentInput>,
+ * }
  * @phpstan-type CustomerMessagingCaseRequestConfirmRequest array{
  *     contact_id: string,
  *     purpose: string,
