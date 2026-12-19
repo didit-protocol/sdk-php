@@ -81,10 +81,21 @@ final class SessionDecisionIdVerifications extends BaseModel
      */
     public readonly ?string $documentSubtype;
 
-    /** Document identification number. */
+    /**
+     * Document identification number. A Vietnamese identity card (2021 and 2024 designs) prints one
+     * twelve-digit number. It is returned here when it is read from the card's front print, or from the QR
+     * code on the back of a 2024 card, and both conditions hold: its last nine digits equal the MRZ's
+     * document-number field (not the MRZ's optional data), and, when the MRZ's verified optional data
+     * holds a whole number, it equals it. For the QR code, the MRZ's document-number field must also pass
+     * its own check digit.
+     */
     public readonly ?string $documentNumber;
 
-    /** Personal identification number. */
+    /**
+     * Personal identification number. On a Vietnamese identity card (2021 and 2024 designs) after an NFC
+     * chip read, the twelve-digit number DG1's optional data starts with, for example `046200007664` for
+     * `046200007664<<1`.
+     */
     public readonly ?string $personalNumber;
 
     /** URL of the portrait image. */

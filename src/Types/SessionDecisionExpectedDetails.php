@@ -48,7 +48,10 @@ final class SessionDecisionExpectedDetails extends BaseModel
      */
     public readonly ?string $address;
 
-    /** The user's document number, personal number, or tax number. For example, `123456789`. */
+    /**
+     * The user's document number, personal number, or tax number. For example, `123456789`. On a 2024
+     * Vietnamese identity card that reports twelve digits, a nine-digit value does not match.
+     */
     public readonly ?string $identificationNumber;
 
     /**
