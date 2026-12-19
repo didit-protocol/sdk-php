@@ -33,7 +33,13 @@ final class IdVerificationVerifyResponseIdVerification extends BaseModel
     /** Finer-grained subtype when available (e.g. `ID_CARD_GENERIC`, `EPASSPORT`). */
     public readonly ?string $documentSubtype;
 
-    /** The `document_number` field. */
+    /**
+     * Document number. A Vietnamese identity card (2021 and 2024 designs) prints one twelve-digit number.
+     * This endpoint returns those twelve digits when they are read from the card's front print, their last
+     * nine digits equal the MRZ's document-number field and, when the MRZ's verified optional data holds a
+     * whole number, they equal it. Otherwise, when the MRZ document number was extracted, it returns the
+     * MRZ's nine digits.
+     */
     public readonly ?string $documentNumber;
 
     /** Secondary personal/national number printed on some documents. */
