@@ -23,9 +23,19 @@ final class SignatureResultValidation extends BaseModel
     /**
      * `signature_provider_outcome_unknown` while `valid` is `null` (the signing outcome is not known yet);
      * `signature_provider_failed` when the qualified trust service provider ended a Qualified (QES)
-     * signing without a signature: the attempt is back at review and the signer can ask for a new code.
+     * signing without a signature: the attempt is back at review and the signer can ask for a new code;
+     * `signature_document_invalid` when Didit can't sign a document as it was uploaded (for example a PDF
+     * whose structure can't be read for signing, or one its author certified so no changes are allowed):
+     * an Advanced (AES) signing ends with `status` `declined`, nothing is signed or charged, and `detail`
+     * asks for...
      */
     public readonly ?string $reason;
+
+    /**
+     * Present with `signature_document_invalid`: what to do next, for example `Ask the sender for a
+     * corrected PDF and a new signing request.`.
+     */
+    public readonly ?string $detail;
 
     /** The `checked_at` field. */
     public readonly ?\DateTimeImmutable $checkedAt;
@@ -44,6 +54,7 @@ final class SignatureResultValidation extends BaseModel
         parent::__construct($data);
         $this->valid = Hydrate::bool($data['valid'] ?? null);
         $this->reason = Hydrate::string($data['reason'] ?? null);
+        $this->detail = Hydrate::string($data['detail'] ?? null);
         $this->checkedAt = Hydrate::dateTime($data['checked_at'] ?? null);
         $this->documents = Hydrate::list($data['documents'] ?? null, static fn (mixed $v) => Hydrate::model($v, SignatureResultValidationDocuments::class));
         $this->profile = Hydrate::string($data['profile'] ?? null);
