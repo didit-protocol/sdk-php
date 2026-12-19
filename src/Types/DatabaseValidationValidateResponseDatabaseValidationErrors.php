@@ -30,6 +30,14 @@ final class DatabaseValidationValidateResponseDatabaseValidationErrors extends B
     public readonly ?bool $retryable;
 
     /**
+     * Present on a `secondary_check_requires_input` entry: the fields the secondary check needs before it
+     * can run (for example `address_element_1` and `address_element_5`). Send them and try again.
+     *
+     * @var list<string>|null
+     */
+    public readonly ?array $missingRequiredFields;
+
+    /**
      * @param array<string, mixed> $data the decoded JSON object
      */
     public function __construct(array $data)
@@ -39,5 +47,6 @@ final class DatabaseValidationValidateResponseDatabaseValidationErrors extends B
         $this->code = Hydrate::string($data['code'] ?? null);
         $this->message = Hydrate::string($data['message'] ?? null);
         $this->retryable = Hydrate::bool($data['retryable'] ?? null);
+        $this->missingRequiredFields = Hydrate::list($data['missing_required_fields'] ?? null, Hydrate::string(...));
     }
 }
