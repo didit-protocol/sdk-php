@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.70.0](https://github.com/didit-protocol/sdk-php/compare/v2.69.0...v2.70.0) (2026-12-20)
+
+
+### API changes that can break typed code
+
+* **spec:** `pricing.bank_verification_country_coverage()` (`GET /v3/organization/bank-verification-coverage/{country}/`): response `banks[].logo_url`: can now be null ([e176b9d](https://github.com/didit-protocol/sdk-php/commit/e176b9dc0fae3cfb78a22c8b249b3c4b03ec6664))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-20 ([e176b9d](https://github.com/didit-protocol/sdk-php/commit/e176b9dc0fae3cfb78a22c8b249b3c4b03ec6664))
+
 ## [2.69.0](https://github.com/didit-protocol/sdk-php/compare/v2.68.0...v2.69.0) (2026-12-20)
 
 
