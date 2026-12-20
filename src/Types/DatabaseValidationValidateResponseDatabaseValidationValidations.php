@@ -10,8 +10,8 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * Per-service validation result (returned when `save_api_request=true`, the default, and for any
- * request that names `mex_sat_taxpayer_lists`).
+ * Per-service validation result (returned when `save_api_request=true`, the default, from a live
+ * application, and for any request that names `mex_sat_taxpayer_lists`).
  */
 final class DatabaseValidationValidateResponseDatabaseValidationValidations extends BaseModel
 {
