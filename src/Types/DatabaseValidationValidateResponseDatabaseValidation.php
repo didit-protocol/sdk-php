@@ -64,12 +64,11 @@ final class DatabaseValidationValidateResponseDatabaseValidation extends BaseMod
     public readonly ?string $matchType;
 
     /**
-     * Shape depends on `save_api_request`. **`true` (default):** an array of per-service objects
-     * (`service_id`, `service_name`, `validation`, `outcome_code`, `outcome_detail`, `source_data`).
-     * **`false`:** a single flat object merging the field-level results of all services (`{"full_name":
-     * "full_match", ...}`), except for a request that names `mex_sat_taxpayer_lists`, which gets the
-     * per-service array either way. For Costa Rica (`cri_cedula`), a DIMEX or a cédula the electoral roll
-     * does not hold is looked up in the national taxpayer registry.
+     * Shape depends on `save_api_request`. **`true` (default), from a live application:** an array of
+     * per-service objects (`service_id`, `service_name`, `validation`, `outcome_code`, `outcome_detail`,
+     * `source_data`). **`false`, and every request from a sandbox application:** a single flat object
+     * merging the field-level results of all services (`{"full_name": "full_match", ...}`), except for a
+     * request that names `mex_sat_taxpayer_lists`, which gets the per-service array either way.
      *
      * @var array<string, string>|list<DatabaseValidationValidateResponseDatabaseValidationValidations>|null
      */
