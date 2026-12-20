@@ -31,7 +31,15 @@ final class PhoneVerificationAttempt extends BaseModel
     /** The mobile network it went through. */
     public readonly ?string $network;
 
-    /** The route Didit picked. */
+    /**
+     * The SMS route that carried this attempt's code: `Route A` or `Route B`, the first or second SMS
+     * route Didit lists for the country. It is the route you can fix for a country with `route` on `PATCH
+     * /v3/phone/countries/` while your `verification.routing` setting (`PATCH /v3/phone/settings/`) is
+     * `fixed`; a code goes out on the other route when the fixed one cannot take it. When more than one
+     * message carried the code, the route of the first message confirmed delivered is returned, on
+     * whichever route or channel it went; until a delivery is confirmed, the route of the latest message
+     * sent.
+     */
     public readonly ?string $route;
 
     /**
