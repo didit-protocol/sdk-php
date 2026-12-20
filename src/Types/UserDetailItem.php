@@ -43,7 +43,14 @@ final class UserDetailItem extends BaseModel
      */
     public readonly ?string $status;
 
-    /** Presigned URL of the user's portrait photo (expires after a few hours). */
+    /**
+     * Presigned URL of the user's portrait photo (expires after a few hours). When the portrait comes from
+     * an ID document with a stored blurred portrait variant (`Portrait` in
+     * `document_blur_fields_by_country` at capture) and its workflow, or the application's default
+     * workflow for a standalone ID verification, still blurs `Portrait` when the portrait is recorded,
+     * this is the blurred portrait; otherwise the original image is returned. A portrait recorded before
+     * blurred portraits were returned here can still be the original.
+     */
     public readonly ?string $portraitImageUrl;
 
     /** Total number of verification sessions for this user. */

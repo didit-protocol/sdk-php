@@ -38,7 +38,15 @@ final class SessionDecisionIdVerificationsMatches extends BaseModel
     /** API service type of the matching session. */
     public readonly ?string $apiService;
 
-    /** URL of the front document image from the matching document. */
+    /**
+     * URL of the front document image from the matching document. When a blurred front-image variant was
+     * generated and stored for the matching document (at least one configured field in
+     * `document_blur_fields_by_country` for its issuing country was blurred on the front side at capture)
+     * and its workflow, or the application's default workflow for a standalone ID verification, still
+     * blurs document fields for that country when the match is recorded, this is the blurred image;
+     * otherwise the original front image is returned (for example, when only a back-side field such as MRZ
+     * was blurred).
+     */
     public readonly ?string $frontImageUrl;
 
     /**
