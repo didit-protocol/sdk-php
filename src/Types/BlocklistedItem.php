@@ -48,7 +48,12 @@ final class BlocklistedItem extends BaseModel
 
     /**
      * Document items: front image of the document, short-lived signed URL, issued again on every call;
-     * `null` for a scoped API key without `media: read`.
+     * `null` for a scoped API key without `media: read`. When a blurred front-image variant was generated
+     * and stored for the document (at least one configured field in `document_blur_fields_by_country` for
+     * its issuing country was blurred on the front side at capture) and its workflow, or the application's
+     * default workflow for a standalone ID verification, still blurs document fields for that country,
+     * this is the blurred image, the same one the session decision returns; otherwise the original front
+     * image...
      */
     public readonly ?string $frontImage;
 
