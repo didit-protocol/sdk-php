@@ -157,11 +157,11 @@ final class SessionDecision extends BaseModel
     public readonly ?array $nfcVerifications;
 
     /**
-     * **Array of liveness reports** produced by liveness steps in the workflow graph. Always a JSON array,
-     * never a singular `liveness` object. `null` until at least one liveness step has produced data. Each
-     * item is the full report, including `node_id`, feature-level `status`, `method`, `score`,
-     * `reference_image`, `video_url`, optional `age_estimation`, cross-session `matches[]`, and
-     * `warnings[]`.
+     * **Array of liveness reports** for the current submission, or `null` until a liveness step produces
+     * data. The array contains one result per nonempty `node_id`. A finished result takes precedence over
+     * an unfinished retake for the same node. Results without a node ID remain separate. Each item is the
+     * full report, including `node_id`, feature-level `status`, `method`, `score`, `reference_image`,
+     * `video_url`, optional `age_estimation`, cross-session `matches[]`, and `warnings[]`.
      *
      * @var list<SessionDecisionLivenessChecks>|null
      */
