@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.69.0](https://github.com/didit-protocol/sdk-php/compare/v2.68.0...v2.69.0) (2026-12-20)
+
+
+### API changes that can break typed code
+
+* **spec:** `sessions.import_shared()` (`POST /v3/session/import-shared/`): response `face_matches[].source_image`: can now be null ([2ab82cc](https://github.com/didit-protocol/sdk-php/commit/2ab82cc9dc7bbf86270b5cff2c908acf85c49583))
+* **spec:** `sessions.retrieve_decision()` (`GET /v3/session/{sessionId}/decision/`): response `face_matches[].source_image`: can now be null ([2ab82cc](https://github.com/didit-protocol/sdk-php/commit/2ab82cc9dc7bbf86270b5cff2c908acf85c49583))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-20 ([2ab82cc](https://github.com/didit-protocol/sdk-php/commit/2ab82cc9dc7bbf86270b5cff2c908acf85c49583))
+
 ## [2.68.0](https://github.com/didit-protocol/sdk-php/compare/v2.67.0...v2.68.0) (2026-12-20)
 
 
