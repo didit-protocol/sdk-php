@@ -17,7 +17,14 @@ final class SessionsListResponseResultsAdditionalDetailsFaceMatch extends BaseMo
     /** Face-match similarity score, rounded to 2 decimals. */
     public readonly ?float $score;
 
-    /** Expiring (presigned) URL of the source face image. */
+    /**
+     * Expiring (presigned) URL of the reference face image. When the reference is the session's own
+     * document, a blurred portrait variant was stored for that document (`Portrait` in
+     * `document_blur_fields_by_country` at capture), and its workflow still blurs `Portrait`, this is the
+     * blurred document portrait (also when the comparison used the photo read from the NFC chip);
+     * otherwise the original reference image is returned. This applies to face matches recorded after this
+     * change; matches recorded before this change keep their stored reference image.
+     */
     public readonly ?string $sourceImage;
 
     /** Expiring (presigned) URL of the target face image. */

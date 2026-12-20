@@ -35,7 +35,14 @@ final class SessionDecisionFaceMatches extends BaseModel
      */
     public readonly ?string $sourceImageSessionId;
 
-    /** URL of the source image used for comparison. */
+    /**
+     * Signed URL of the reference image the selfie was compared with: usually the document portrait, or
+     * the portrait supplied at session creation (see `source_image_session_id`). When the reference is the
+     * session's own document, a blurred portrait variant was stored for that document (`Portrait` in
+     * `document_blur_fields_by_country` at capture), and its workflow still blurs `Portrait`, this is the
+     * blurred document portrait (also when the comparison used the photo read from the NFC chip);
+     * otherwise the original reference image is returned.
+     */
     public readonly ?string $sourceImage;
 
     /** URL of the target image used for comparison. */
