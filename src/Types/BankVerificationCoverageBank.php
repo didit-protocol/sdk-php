@@ -28,17 +28,16 @@ final class BankVerificationCoverageBank extends BaseModel
     public readonly ?array $segments;
 
     /**
-     * Access modes a link can use at this bank today, as far as the bank and its readiness go: `one_time`,
-     * plus `ongoing` only once Didit has marked the bank's route ready for ongoing access. The same value
-     * the authenticated institutions endpoint publishes.
+     * Supported access modes for this bank. Check the country’s `open` flags for availability in workflows
+     * and the Bank Data API.
      *
      * @var list<string>|null
      */
     public readonly ?array $access;
 
     /**
-     * Days of transaction history a read can obtain. The same number the authenticated institutions
-     * endpoint publishes, so a cap applied there applies here.
+     * Maximum history window in days, or null when the limit is unknown. Transaction availability varies
+     * by bank.
      */
     public readonly ?int $historyDaysMax;
 
@@ -62,7 +61,7 @@ final class BankVerificationCoverageBank extends BaseModel
      */
     public readonly ?array $balanceTypes;
 
-    /** Present only for a logo Didit hosts. */
+    /** URL of the logo hosted by Didit, or null when no verified copy is available. */
     public readonly ?string $logoUrl;
 
     /**

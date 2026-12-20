@@ -30,6 +30,12 @@ final class BankVerificationCoverageCountriesValue extends BaseModel
     public readonly ?string $banksUrl;
 
     /**
+     * When true, the person searches for their bank during connection. Omitted for countries where you can
+     * show the bank picker directly.
+     */
+    public readonly ?bool $searchInProvider;
+
+    /**
      * @param array<string, mixed> $data the decoded JSON object
      */
     public function __construct(array $data)
@@ -40,5 +46,6 @@ final class BankVerificationCoverageCountriesValue extends BaseModel
         $this->banksBySegment = Hydrate::model($data['banks_by_segment'] ?? null, BankVerificationCoverageCountriesValueBanksBySegment::class);
         $this->open = Hydrate::model($data['open'] ?? null, BankVerificationCoverageOpen::class);
         $this->banksUrl = Hydrate::string($data['banks_url'] ?? null);
+        $this->searchInProvider = Hydrate::bool($data['search_in_provider'] ?? null);
     }
 }
