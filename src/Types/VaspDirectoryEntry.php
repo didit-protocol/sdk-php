@@ -10,12 +10,12 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * A VASP of the directory or a member of the Didit network, with the routes your application has to
- * it. A customer is a member of the Didit network only while its application is live, its Travel Rule
- * is on, its profile is discoverable, has a legal name and a confirmed compliance email, has an LEI
- * that GLEIF lists as issued to an active entity and has been reviewed by Didit as a virtual asset
- * service provider, and Didit has not marked the application as a test, demo, internal or not-a-VASP
- * one.
+ * A VASP directory entry or a Didit network member, with the routes available to your application.
+ * Members use a live eligible application with Travel Rule enabled, a discoverable profile, a legal
+ * name and a confirmed compliance email. They have a public registration checked by Didit, an LEI
+ * confirmed by GLEIF and reviewed by Didit, or a proved claim to a registered directory entry. A
+ * registration result with reason registration_verified confirms the company in a regulator's public
+ * register. It cannot confirm an LEI, website or licence scope.
  */
 final class VaspDirectoryEntry extends BaseModel
 {
@@ -163,11 +163,11 @@ final class VaspDirectoryEntry extends BaseModel
 
     /**
      * Checks of registration, licence, domain and LEI. For directory entries, this report stays empty
-     * until the weekly directory refresh first checks the entry. An entry can already have a score.
-     * Registration can come from the ESMA MiCA register, a reviewed Canadian FINTRAC MSB record for
-     * virtual currency, the public TRISA directory or an issued LEI. Each result describes the evidence at
-     * `checked_at`. Check `licence` for a current MiCA authorisation and `routes` for delivery. The domain
-     * check compares the entry's domain to its protocol endpoint or registered website.
+     * until the weekly directory refresh first checks the entry. An entry can already have a score. For a
+     * Didit network member approved through a public registration, registration can pass with
+     * `registration_verified` while licence and domain are unknown and lei reports no_lei. Registration
+     * can come from the ESMA MiCA register, a reviewed Canadian FINTRAC MSB record for virtual currency,
+     * the public TRISA directory or an issued LEI. Each result describes the evidence at `checked_at`.
      */
     public readonly ?VaspDirectoryEntryEssentialChecks $essentialChecks;
 
