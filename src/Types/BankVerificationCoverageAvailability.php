@@ -24,6 +24,12 @@ final class BankVerificationCoverageAvailability extends BaseModel
     public readonly ?BankVerificationOngoingAvailability $bankDataApiOngoing;
 
     /**
+     * Account checks verify ownership using account details. You can offer them in the listed countries
+     * even when there is no bank directory.
+     */
+    public readonly ?BankVerificationCoverageAvailabilityAccountCheck $accountCheck;
+
+    /**
      * @param array<string, mixed> $data the decoded JSON object
      */
     public function __construct(array $data)
@@ -32,5 +38,6 @@ final class BankVerificationCoverageAvailability extends BaseModel
         $this->bankVerificationInWorkflows = Hydrate::model($data['bank_verification_in_workflows'] ?? null, BankVerificationWorkflowsAvailability::class);
         $this->bankDataApiOneTime = Hydrate::model($data['bank_data_api_one_time'] ?? null, BankVerificationOneTimeAvailability::class);
         $this->bankDataApiOngoing = Hydrate::model($data['bank_data_api_ongoing'] ?? null, BankVerificationOngoingAvailability::class);
+        $this->accountCheck = Hydrate::model($data['account_check'] ?? null, BankVerificationCoverageAvailabilityAccountCheck::class);
     }
 }
