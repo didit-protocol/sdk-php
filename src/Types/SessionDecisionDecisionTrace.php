@@ -51,6 +51,17 @@ final class SessionDecisionDecisionTrace extends BaseModel
     public readonly ?array $statusWarnings;
 
     /**
+     * When a fixed `Approved` node approved the session, this array lists checks whose current status is
+     * `Declined` or `In Review`. Otherwise it is empty. A step override can change the list without
+     * changing the session `status`. An empty array does not prove every step passed. It excludes
+     * signatures. Read `signatures[].verdict` for the policy outcome and check each required signer's
+     * `status` for `signed`.
+     *
+     * @var list<SessionDecisionDecisionTraceChecksNotPassed>|null
+     */
+    public readonly ?array $checksNotPassed;
+
+    /**
      * @param array<string, mixed> $data the decoded JSON object
      */
     public function __construct(array $data)
@@ -64,5 +75,6 @@ final class SessionDecisionDecisionTrace extends BaseModel
         $this->actor = Hydrate::model($data['actor'] ?? null, SessionDecisionDecisionTraceActor::class);
         $this->warningCounts = Hydrate::map($data['warning_counts'] ?? null, Hydrate::int(...));
         $this->statusWarnings = Hydrate::list($data['status_warnings'] ?? null, static fn (mixed $v) => Hydrate::model($v, SessionDecisionDecisionTraceStatusWarnings::class));
+        $this->checksNotPassed = Hydrate::list($data['checks_not_passed'] ?? null, static fn (mixed $v) => Hydrate::model($v, SessionDecisionDecisionTraceChecksNotPassed::class));
     }
 }
