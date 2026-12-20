@@ -25,11 +25,12 @@ final class VaspDirectoryEntryEssentialChecksChecks extends BaseModel
     public readonly ?string $status;
 
     /**
-     * Machine-readable code of the verdict. lei check: no_lei, no_gleif_record, gleif_lei_unknown (GLEIF
-     * has no record of the LEI), gleif_other_lei, gleif_entity_inactive, gleif_lei_not_issued,
-     * gleif_name_mismatch, gleif_country_mismatch, gleif_consistent. registration: gleif_issued,
-     * gleif_not_issued, no_register and the register reasons. licence: no_licence_record,
-     * no_authorisation_date. domain: no_domain.
+     * Machine-readable reason for this check. For registration, `esma_mica_register` (`pass`) identifies a
+     * MiCA record, `trisa_directory` (`pass`) identifies a TRISA listing and `gleif_issued` (`pass`)
+     * identifies an issued LEI. A different LEI status gives `gleif_not_issued` (`unknown`). For Canadian
+     * entries, `fintrac_msb_register` (`pass`) means the latest reviewed FINTRAC register matched a
+     * current virtual currency registration for the company on the check date. If the recorded date has
+     * passed, `fintrac_registration_recheck` (`unknown`) calls for a renewal check.
      */
     public readonly ?string $reason;
 
