@@ -25,7 +25,11 @@ final class VaspDirectoryEntryEssentialChecks extends BaseModel
     /** The `checked_at` field. */
     public readonly ?\DateTimeImmutable $checkedAt;
 
-    /** @var list<VaspDirectoryEntryEssentialChecksChecks>|null */
+    /**
+     * For external directory entries, the `registration` check can also use the Japan FSA register.
+     *
+     * @var list<VaspDirectoryEntryEssentialChecksChecks>|null
+     */
     public readonly ?array $checks;
 
     /** The `passed` field. */
