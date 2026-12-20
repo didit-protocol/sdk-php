@@ -7,6 +7,7 @@ declare(strict_types=1);
 namespace Didit\Resources;
 
 use Didit\Core\BaseResource;
+use Didit\Core\BinaryContent;
 use Didit\Core\Operation;
 use Didit\Exception\DiditException;
 use Didit\RequestOptions;
@@ -38,5 +39,33 @@ final class Sandbox extends BaseResource
         ), [], [], $options);
 
         return Types\SandboxScenarioCatalog::fromResponse($response);
+    }
+
+    /**
+     * Download a synthetic fraud-attempt file.
+     *
+     * Download one synthetic fraud-attempt file listed in the sandbox catalog's `fraud_attempt_samples`:
+     * `printed-copy.jpg` (JPEG), `screen-replay.jpg` (JPEG) or `screen-replay.mp4` (MP4). Each file shows
+     * the sample Spain identity card printed on paper or displayed on another screen, and carries no real
+     * personal data. Authenticate the way you read `GET /v1/sandbox/scenarios/`: your application's API
+     * key or access token, or a sandbox session's `Session-Token`. A scoped API key needs the Sessions
+     * Read permission (Sessions Write includes read). The file is returned as an attachment.
+     *
+     * `GET /v1/sandbox/fraud-attempts/{file_name}/`
+     *
+     * @param string $fileName a `file_name` from the catalog's `fraud_attempt_samples`
+     *
+     * @throws DiditException
+     * @throws \InvalidArgumentException when a path parameter is empty, "." or "..", or a parameter value cannot be encoded
+     */
+    public function downloadFraudAttempt(string $fileName, ?RequestOptions $options = null): BinaryContent
+    {
+        $response = $this->requester->request(new Operation(
+            method: 'GET',
+            path: '/v1/sandbox/fraud-attempts/{file_name}/',
+            accept: 'image/jpeg, application/json',
+        ), ['file_name' => $fileName], [], $options);
+
+        return BinaryContent::fromResponse($response);
     }
 }

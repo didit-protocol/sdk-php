@@ -39,6 +39,14 @@ final class SandboxScenarioCatalog extends BaseModel
     /** The `sample_identity` field. */
     public readonly ?SandboxSampleIdentity $sampleIdentity;
 
+    /**
+     * Synthetic fraud-attempt files for anti-fraud pilots, each rendered from the sample Spain identity
+     * card. Download a file from its `download_path` with the credential that reads this catalog.
+     *
+     * @var list<SandboxFraudAttemptSample>|null
+     */
+    public readonly ?array $fraudAttemptSamples;
+
     /** The `delivery_conventions` field. */
     public readonly ?SandboxDeliveryConventions $deliveryConventions;
 
@@ -55,6 +63,7 @@ final class SandboxScenarioCatalog extends BaseModel
         $this->magicValues = Hydrate::list($data['magic_values'] ?? null, static fn (mixed $v) => Hydrate::model($v, SandboxMagicValue::class));
         $this->riskCases = Hydrate::list($data['risk_cases'] ?? null, static fn (mixed $v) => Hydrate::model($v, SandboxRiskCase::class));
         $this->sampleIdentity = Hydrate::model($data['sample_identity'] ?? null, SandboxSampleIdentity::class);
+        $this->fraudAttemptSamples = Hydrate::list($data['fraud_attempt_samples'] ?? null, static fn (mixed $v) => Hydrate::model($v, SandboxFraudAttemptSample::class));
         $this->deliveryConventions = Hydrate::model($data['delivery_conventions'] ?? null, SandboxDeliveryConventions::class);
         $this->travelRule = Hydrate::model($data['travel_rule'] ?? null, SandboxTestVasp::class);
     }
