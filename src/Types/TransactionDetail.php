@@ -235,8 +235,10 @@ final class TransactionDetail extends BaseModel
     public readonly ?TransactionDetailActionRequired $actionRequired;
 
     /**
-     * Cost of this transaction: `total_price` and `items`, one per charge, each with `usage_type`,
-     * `price`, `details` and `created_at`. A re-screen of the same transaction is a new item.
+     * Usage for this transaction, with `total_price` and one item per usage event. Each item contains
+     * `usage_type`, `price`, `details` and `created_at`. A free exchange can have a zero-priced
+     * `travel_rule` item. Each new screening adds a separate item. The value is `null` if there are no
+     * usage items.
      *
      * @var array<string, mixed>|null
      */
