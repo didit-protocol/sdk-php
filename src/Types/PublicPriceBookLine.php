@@ -14,7 +14,10 @@ use Didit\Core\Hydrate;
  */
 final class PublicPriceBookLine extends BaseModel
 {
-    /** The usage type the price applies to, as usage and invoices name it. */
+    /**
+     * The usage type the price applies to, as usage and invoices name it (for example `message_email` or
+     * `event_ip_lookup` for uncached monitoring event IP lookups).
+     */
     public readonly ?string $key;
 
     /** The product the usage belongs to. */
@@ -26,7 +29,7 @@ final class PublicPriceBookLine extends BaseModel
      */
     public readonly ?string $feature;
 
-    /** What one unit of the price is. */
+    /** What one unit of the price is (for example `verification`, `message`, or `event`). */
     public readonly ?string $unit;
 
     /** The list price of one unit in USD, before your plan discount. */
