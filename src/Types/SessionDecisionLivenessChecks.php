@@ -10,7 +10,7 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * One liveness report, the full report for a single liveness pass.
+ * Liveness result for the reported workflow node.
  */
 final class SessionDecisionLivenessChecks extends BaseModel
 {
@@ -25,7 +25,11 @@ final class SessionDecisionLivenessChecks extends BaseModel
      */
     public readonly ?string $status;
 
-    /** Method used for liveness detection. */
+    /**
+     * For new captures, `method` reports the liveness method actually performed. A passive desktop capture
+     * returns `PASSIVE` even if the workflow specifies `ACTIVE_3D`. Older captures may still show the
+     * configured method.
+     */
     public readonly ?string $method;
 
     /** Confidence score of the liveness check. */
@@ -34,7 +38,10 @@ final class SessionDecisionLivenessChecks extends BaseModel
     /** URL of the reference image used. */
     public readonly ?string $referenceImage;
 
-    /** URL of the liveness check video. */
+    /**
+     * Presigned URL for the active or passive liveness recording, or `null` if the capture has no
+     * recording.
+     */
     public readonly ?string $videoUrl;
 
     /** Estimated age of the person. */
