@@ -70,8 +70,11 @@ final class SessionsCreateResponse extends BaseModel
 
     /**
      * Current status of the session. Newly created sessions return `Not Started`. For a User Verification
-     * workflow, if a non-finished session already existed for the same `vendor_data` on the workflow's
-     * latest published version, the returned status reflects that existing session.
+     * workflow, if an eligible non-public-link session (API-created, legacy unknown-origin, or pending
+     * remediation or key-person; see the Idempotency paragraph of Create session for the complete
+     * conditions, including the 20-day limit for legacy unknown-origin sessions) already existed for the
+     * same `vendor_data` on the workflow's latest published version, the returned status reflects that
+     * existing session.
      *
      * Known values: {@see SessionsCreateResponseStatus}.
      */
