@@ -10,12 +10,12 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * The essential-checks report of a directory entry, built only from the platform's verified sources:
- * registration (an official register lists the VASP: the EU's interim MiCA register, the public TRISA
- * directory or the global LEI register), licence (a MiCA authorisation is on record and current),
- * domain (the entry's domain matches its TRP endpoint or the website its register gives) and lei (its
- * LEI record is active, issued and consistent with the entry's names and country). The essentials
- * component of dd_score is the share of decided checks that pass.
+ * Checks of registration, licence, domain and LEI. For directory entries, this report stays empty
+ * until the weekly directory refresh first checks the entry. An entry can already have a score.
+ * Registration can come from the ESMA MiCA register, a reviewed Canadian FINTRAC MSB record for
+ * virtual currency, the public TRISA directory or an issued LEI. Each result describes the evidence at
+ * `checked_at`. Check `licence` for a current MiCA authorisation and `routes` for delivery. The domain
+ * check compares the entry's domain to its protocol endpoint or registered website.
  */
 final class VaspDirectoryEntryEssentialChecks extends BaseModel
 {
