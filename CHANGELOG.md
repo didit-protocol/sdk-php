@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.66.0](https://github.com/didit-protocol/sdk-php/compare/v2.65.0...v2.66.0) (2026-12-20)
+
+
+### API changes that can break typed code
+
+* **spec:** `sessions.import_shared()` (`POST /v3/session/import-shared/`): response `liveness_checks[].video_url`: can now be null ([ac5e582](https://github.com/didit-protocol/sdk-php/commit/ac5e5826aa4b6b5230cb9468138f6bb6d4517eac))
+* **spec:** `sessions.retrieve_decision()` (`GET /v3/session/{sessionId}/decision/`): response `liveness_checks[].video_url`: can now be null ([ac5e582](https://github.com/didit-protocol/sdk-php/commit/ac5e5826aa4b6b5230cb9468138f6bb6d4517eac))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-20 ([ac5e582](https://github.com/didit-protocol/sdk-php/commit/ac5e5826aa4b6b5230cb9468138f6bb6d4517eac))
+* **spec:** sync API spec 2026-12-20 ([543ed6b](https://github.com/didit-protocol/sdk-php/commit/543ed6ba1909977b728cad56d9312bba0f0913ab))
+
 ## [2.65.0](https://github.com/didit-protocol/sdk-php/compare/v2.64.0...v2.65.0) (2026-12-19)
 
 
