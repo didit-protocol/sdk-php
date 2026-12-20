@@ -11,11 +11,11 @@ use Didit\Core\Hydrate;
 
 /**
  * Checks of registration, licence, domain and LEI. For directory entries, this report stays empty
- * until the weekly directory refresh first checks the entry. An entry can already have a score.
- * Registration can come from the ESMA MiCA register, a reviewed Canadian FINTRAC MSB record for
- * virtual currency, the public TRISA directory or an issued LEI. Each result describes the evidence at
- * `checked_at`. Check `licence` for a current MiCA authorisation and `routes` for delivery. The domain
- * check compares the entry's domain to its protocol endpoint or registered website.
+ * until the weekly directory refresh first checks the entry. An entry can already have a score. For a
+ * Didit network member approved through a public registration, registration can pass with
+ * `registration_verified` while licence and domain are unknown and lei reports no_lei. Registration
+ * can come from the ESMA MiCA register, a reviewed Canadian FINTRAC MSB record for virtual currency,
+ * the public TRISA directory or an issued LEI. Each result describes the evidence at `checked_at`.
  */
 final class VaspDirectoryEntryEssentialChecks extends BaseModel
 {

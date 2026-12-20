@@ -27,10 +27,10 @@ final class VaspDirectoryEntryEssentialChecksChecks extends BaseModel
     /**
      * Machine-readable reason for this check. For registration, `esma_mica_register` (`pass`) identifies a
      * MiCA record, `trisa_directory` (`pass`) identifies a TRISA listing and `gleif_issued` (`pass`)
-     * identifies an issued LEI. A different LEI status gives `gleif_not_issued` (`unknown`). For Canadian
-     * entries, `fintrac_msb_register` (`pass`) means the latest reviewed FINTRAC register matched a
-     * current virtual currency registration for the company on the check date. If the recorded date has
-     * passed, `fintrac_registration_recheck` (`unknown`) calls for a renewal check.
+     * identifies an issued LEI. `registration_verified` (`pass`) identifies a Didit network member
+     * approved through a public registration. A different LEI status gives `gleif_not_issued` (`unknown`).
+     * For Canadian entries, `fintrac_msb_register` (`pass`) means the latest reviewed FINTRAC register
+     * matched a current virtual currency registration for the company on the check date.
      */
     public readonly ?string $reason;
 
