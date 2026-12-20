@@ -18,7 +18,7 @@ final class VerificationsTest extends GeneratedTestCase
 {
     public function testList(): void
     {
-        $this->queueJson(200, '{"count":1,"next":null,"previous":null,"results":[{"verification_id":"c9b18621-9f8f-4590-a3b4-f8ebea4baa7d","status":"verified","phone_number":"+12025550136","country":"US","attempts":[{"channel":"whatsapp","status":"delivered","network":"Mobile network A","route":"Route A","error":null,"silent_result":null,"sent_at":"2026-11-21T10:00:01Z","delivered_at":"2026-11-21T10:00:03Z","read_at":null,"expired_at":null,"charged":true,"price":{"amount":"0.0300","carrier":null,"fee":null,"final":true}}],"reference":"signup-48221","tags":{"flow":"signup"},"created_at":"2026-11-21T10:00:00Z","verified_at":"2026-11-21T10:00:12Z"}]}');
+        $this->queueJson(200, '{"count":1,"next":null,"previous":null,"results":[{"verification_id":"c9b18621-9f8f-4590-a3b4-f8ebea4baa7d","status":"verified","phone_number":"+12025550136","country":"US","attempts":[{"channel":"whatsapp","status":"delivered","network":"Mobile network A","route":null,"error":null,"silent_result":null,"sent_at":"2026-11-21T10:00:01Z","delivered_at":"2026-11-21T10:00:03Z","read_at":null,"expired_at":null,"charged":true,"price":{"amount":"0.0300","carrier":null,"fee":null,"final":true}}],"reference":"signup-48221","tags":{"flow":"signup"},"created_at":"2026-11-21T10:00:00Z","verified_at":"2026-11-21T10:00:12Z"}]}');
 
         $result = $this->client->phone->verifications->list([
             'status' => 'pending',
@@ -54,12 +54,12 @@ final class VerificationsTest extends GeneratedTestCase
         self::assertCount(1, $result->results);
         self::assertContainsOnlyInstancesOf(Types\PhoneVerificationDetail::class, $result->results);
         self::assertFalse($result->hasNextPage());
-        self::assertSame($this->decoded('{"count":1,"next":null,"previous":null,"results":[{"verification_id":"c9b18621-9f8f-4590-a3b4-f8ebea4baa7d","status":"verified","phone_number":"+12025550136","country":"US","attempts":[{"channel":"whatsapp","status":"delivered","network":"Mobile network A","route":"Route A","error":null,"silent_result":null,"sent_at":"2026-11-21T10:00:01Z","delivered_at":"2026-11-21T10:00:03Z","read_at":null,"expired_at":null,"charged":true,"price":{"amount":"0.0300","carrier":null,"fee":null,"final":true}}],"reference":"signup-48221","tags":{"flow":"signup"},"created_at":"2026-11-21T10:00:00Z","verified_at":"2026-11-21T10:00:12Z"}]}'), $result->toArray());
+        self::assertSame($this->decoded('{"count":1,"next":null,"previous":null,"results":[{"verification_id":"c9b18621-9f8f-4590-a3b4-f8ebea4baa7d","status":"verified","phone_number":"+12025550136","country":"US","attempts":[{"channel":"whatsapp","status":"delivered","network":"Mobile network A","route":null,"error":null,"silent_result":null,"sent_at":"2026-11-21T10:00:01Z","delivered_at":"2026-11-21T10:00:03Z","read_at":null,"expired_at":null,"charged":true,"price":{"amount":"0.0300","carrier":null,"fee":null,"final":true}}],"reference":"signup-48221","tags":{"flow":"signup"},"created_at":"2026-11-21T10:00:00Z","verified_at":"2026-11-21T10:00:12Z"}]}'), $result->toArray());
     }
 
     public function testRetrieve(): void
     {
-        $this->queueJson(200, '{"verification_id":"c9b18621-9f8f-4590-a3b4-f8ebea4baa7d","status":"verified","phone_number":"+12025550136","country":"US","attempts":[{"channel":"whatsapp","status":"delivered","network":"Mobile network A","route":"Route A","error":null,"silent_result":null,"sent_at":"2026-11-21T10:00:01Z","delivered_at":"2026-11-21T10:00:03Z","read_at":null,"expired_at":null,"charged":true,"price":{"amount":"0.0300","carrier":null,"fee":null,"final":true}}],"reference":"signup-48221","tags":{"flow":"signup"},"created_at":"2026-11-21T10:00:00Z","verified_at":"2026-11-21T10:00:12Z"}');
+        $this->queueJson(200, '{"verification_id":"c9b18621-9f8f-4590-a3b4-f8ebea4baa7d","status":"verified","phone_number":"+12025550136","country":"US","attempts":[{"channel":"whatsapp","status":"delivered","network":"Mobile network A","route":null,"error":null,"silent_result":null,"sent_at":"2026-11-21T10:00:01Z","delivered_at":"2026-11-21T10:00:03Z","read_at":null,"expired_at":null,"charged":true,"price":{"amount":"0.0300","carrier":null,"fee":null,"final":true}}],"reference":"signup-48221","tags":{"flow":"signup"},"created_at":"2026-11-21T10:00:00Z","verified_at":"2026-11-21T10:00:12Z"}');
 
         $result = $this->client->phone->verifications->retrieve('verificationId-1');
 
@@ -71,7 +71,7 @@ final class VerificationsTest extends GeneratedTestCase
         self::assertSame(self::API_KEY, $request->getHeaderLine('x-api-key'));
         self::assertSame('', (string) $request->getBody());
         self::assertSame(200, $result->rawResponse()?->status);
-        self::assertSame($this->decoded('{"verification_id":"c9b18621-9f8f-4590-a3b4-f8ebea4baa7d","status":"verified","phone_number":"+12025550136","country":"US","attempts":[{"channel":"whatsapp","status":"delivered","network":"Mobile network A","route":"Route A","error":null,"silent_result":null,"sent_at":"2026-11-21T10:00:01Z","delivered_at":"2026-11-21T10:00:03Z","read_at":null,"expired_at":null,"charged":true,"price":{"amount":"0.0300","carrier":null,"fee":null,"final":true}}],"reference":"signup-48221","tags":{"flow":"signup"},"created_at":"2026-11-21T10:00:00Z","verified_at":"2026-11-21T10:00:12Z"}'), $result->toArray());
+        self::assertSame($this->decoded('{"verification_id":"c9b18621-9f8f-4590-a3b4-f8ebea4baa7d","status":"verified","phone_number":"+12025550136","country":"US","attempts":[{"channel":"whatsapp","status":"delivered","network":"Mobile network A","route":null,"error":null,"silent_result":null,"sent_at":"2026-11-21T10:00:01Z","delivered_at":"2026-11-21T10:00:03Z","read_at":null,"expired_at":null,"charged":true,"price":{"amount":"0.0300","carrier":null,"fee":null,"final":true}}],"reference":"signup-48221","tags":{"flow":"signup"},"created_at":"2026-11-21T10:00:00Z","verified_at":"2026-11-21T10:00:12Z"}'), $result->toArray());
         self::assertSame('c9b18621-9f8f-4590-a3b4-f8ebea4baa7d', $result->verificationId);
     }
 
