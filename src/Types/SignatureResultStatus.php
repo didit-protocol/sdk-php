@@ -25,6 +25,8 @@ final class SignatureResultStatus
 
     public const DECLINED = 'declined';
 
+    public const VOIDED = 'voided';
+
     private function __construct()
     {
     }

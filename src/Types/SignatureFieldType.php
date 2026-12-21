@@ -8,10 +8,11 @@ namespace Didit\Types;
 
 /**
  * What the field holds. The signer applies their adopted `signature` and `initials`, types `text`,
- * ticks a `checkbox`, and types an `email` when the session has no verified email. Didit fills
- * `full_name` (the verified name), `date_signed` (the date of signing, in the signer's time zone),
- * `data` (from `prefill`) and a verified `email`, and shows them read-only. There is no date picker
- * type: use `text`.
+ * picks a `date`, ticks a `checkbox`, and types an `email` when the session has no verified email.
+ * Didit fills `full_name` (the verified name), `date_signed` (the date of signing, in the signer's
+ * time zone), `data` (from `prefill`) and a verified `email`, and shows them read-only. After an
+ * Advanced (AES) signing fails and goes back to review, the `date_signed` fields are cleared (`value`
+ * and `filled_at` are `null`) and Didit fills them again when the signer confirms the new code.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
@@ -26,6 +27,8 @@ final class SignatureFieldType
     public const DATE_SIGNED = 'date_signed';
 
     public const TEXT = 'text';
+
+    public const DATE = 'date';
 
     public const CHECKBOX = 'checkbox';
 

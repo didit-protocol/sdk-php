@@ -105,6 +105,14 @@ final class SessionsCreateResponse extends BaseModel
     public readonly ?int $workflowVersion;
 
     /**
+     * Co-signers of the session, one per signer, each with their own `signing_url`. Present when the
+     * session co-signs a PDF.
+     *
+     * @var list<SignatureSigner>|null
+     */
+    public readonly ?array $signers;
+
+    /**
      * @param array<string, mixed> $data the decoded JSON object
      */
     public function __construct(array $data)
@@ -122,5 +130,6 @@ final class SessionsCreateResponse extends BaseModel
         $this->callback = Hydrate::string($data['callback'] ?? null);
         $this->workflowId = Hydrate::string($data['workflow_id'] ?? null);
         $this->workflowVersion = Hydrate::int($data['workflow_version'] ?? null);
+        $this->signers = Hydrate::list($data['signers'] ?? null, static fn (mixed $v) => Hydrate::model($v, SignatureSigner::class));
     }
 }

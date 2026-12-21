@@ -9,13 +9,13 @@ namespace Didit\Types;
 /**
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
-final class SignatureFieldResultRole
+final class SignatureTemplateSignatureLevel
 {
-    public const VERIFIED_PERSON = 'verified_person';
+    public const SIMPLE = 'simple';
 
-    public const LEGAL_REPRESENTATIVE = 'legal_representative';
+    public const AES = 'aes';
 
-    public const KEY_PEOPLE = 'key_people';
+    public const QES = 'qes';
 
     private function __construct()
     {

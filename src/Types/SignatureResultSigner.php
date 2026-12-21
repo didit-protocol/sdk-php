@@ -40,6 +40,14 @@ final class SignatureResultSigner extends BaseModel
     public readonly ?string $identitySessionId;
 
     /**
+     * How the signer's name was supplied: `verified_id`, `declared` (typed by the signer), or `sender`
+     * (given by the sender on a co-signing request).
+     *
+     * Known values: {@see SignatureResultSignerNameSource}.
+     */
+    public readonly ?string $nameSource;
+
+    /**
      * @param array<string, mixed> $data the decoded JSON object
      */
     public function __construct(array $data)
@@ -51,5 +59,6 @@ final class SignatureResultSigner extends BaseModel
         $this->role = Hydrate::string($data['role'] ?? null);
         $this->roles = Hydrate::list($data['roles'] ?? null, Hydrate::string(...));
         $this->identitySessionId = Hydrate::string($data['identity_session_id'] ?? null);
+        $this->nameSource = Hydrate::string($data['name_source'] ?? null);
     }
 }

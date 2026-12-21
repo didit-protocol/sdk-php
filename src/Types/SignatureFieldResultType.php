@@ -27,6 +27,8 @@ final class SignatureFieldResultType
 
     public const DATA = 'data';
 
+    public const DATE = 'date';
+
     private function __construct()
     {
     }
