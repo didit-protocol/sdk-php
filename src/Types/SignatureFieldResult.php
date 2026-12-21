@@ -66,7 +66,10 @@ final class SignatureFieldResult extends BaseModel
      */
     public readonly ?string $valueSource;
 
-    /** The `filled_at` field. */
+    /**
+     * When the field got its value. `null` while it is empty, and again for a `date_signed` field after an
+     * Advanced (AES) signing failed and went back to review, until the signer confirms a new code.
+     */
     public readonly ?\DateTimeImmutable $filledAt;
 
     /**
