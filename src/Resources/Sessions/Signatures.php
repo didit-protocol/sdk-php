@@ -152,4 +152,61 @@ final class Signatures extends BaseResource
 
         return Types\SessionsSignaturesValidateResponse::fromResponse($response);
     }
+
+    /**
+     * Void a signing request.
+     *
+     * Cancel a co-signing request before every signer has signed. Every signer of the step who has not
+     * signed becomes `voided` with the verdict `Declined`, Didit records the `SIGNATURE_VOIDED` warning,
+     * and a session that is still undecided is declined. A signer's link then answers `410` with
+     * `signature_voided`. Repeating the call returns the voided step again.
+     *
+     * `POST /v3/session/{sessionId}/signatures/{nodeId}/void/`
+     *
+     * @param string $sessionId the User Verification (KYC) or Business Verification (KYB) session
+     * @param string $nodeId the E-signature step: `node_id` of the item in `signatures[]`
+     *
+     * @throws DiditException
+     * @throws \InvalidArgumentException when a path parameter is empty, "." or "..", or a parameter value cannot be encoded
+     */
+    public function void(
+        string $sessionId,
+        string $nodeId,
+        ?RequestOptions $options = null,
+    ): Types\SessionsSignaturesVoidResponse {
+        $response = $this->requester->request(new Operation(
+            method: 'POST',
+            path: '/v3/session/{sessionId}/signatures/{nodeId}/void/',
+        ), ['sessionId' => $sessionId, 'nodeId' => $nodeId], [], $options);
+
+        return Types\SessionsSignaturesVoidResponse::fromResponse($response);
+    }
+
+    /**
+     * Resend a signer's invitation.
+     *
+     * Email a pending co-signer their signing link again. Allowed once every 60 seconds per signer.
+     *
+     * `POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/`
+     *
+     * @param string $sessionId the User Verification (KYC) or Business Verification (KYB) session
+     * @param string $nodeId the E-signature step: `node_id` of the item in `signatures[]`
+     * @param string $signerId the signer: `id` of the item in `signers[]` or `signatures[]`
+     *
+     * @throws DiditException
+     * @throws \InvalidArgumentException when a path parameter is empty, "." or "..", or a parameter value cannot be encoded
+     */
+    public function resend(
+        string $sessionId,
+        string $nodeId,
+        string $signerId,
+        ?RequestOptions $options = null,
+    ): Types\SessionsSignaturesResendResponse {
+        $response = $this->requester->request(new Operation(
+            method: 'POST',
+            path: '/v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/',
+        ), ['sessionId' => $sessionId, 'nodeId' => $nodeId, 'signerId' => $signerId], [], $options);
+
+        return Types\SessionsSignaturesResendResponse::fromResponse($response);
+    }
 }

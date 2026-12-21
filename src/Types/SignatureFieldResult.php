@@ -21,7 +21,10 @@ final class SignatureFieldResult extends BaseModel
     /** Known values: {@see SignatureFieldResultType}. */
     public readonly ?string $type;
 
-    /** Known values: {@see SignatureFieldResultRole}. */
+    /**
+     * The signer role that filled the field: a built-in role (`verified_person`, `legal_representative`,
+     * `key_people`) or a custom co-signer role key.
+     */
     public readonly ?string $role;
 
     /** The `label` field. */
@@ -47,7 +50,8 @@ final class SignatureFieldResult extends BaseModel
 
     /**
      * A string for `text`, `email`, `full_name`, `date_signed` and `data`, a boolean for a `checkbox`, and
-     * `true` for an applied signature or initials. `null` when empty.
+     * `true` for an applied signature or initials. `null` when empty, a `YYYY-MM-DD` string for a `date`
+     * field.
      */
     public readonly mixed $value;
 
@@ -87,6 +91,12 @@ final class SignatureFieldResult extends BaseModel
     public readonly ?string $valueUnavailableReason;
 
     /**
+     * For `text` fields, the value Didit pre-filled when the attempt started (`null` when nothing
+     * pre-filled it).
+     */
+    public readonly ?string $prefilledValue;
+
+    /**
      * @param array<string, mixed> $data the decoded JSON object
      */
     public function __construct(array $data)
@@ -108,5 +118,6 @@ final class SignatureFieldResult extends BaseModel
         $this->filledAt = Hydrate::dateTime($data['filled_at'] ?? null);
         $this->imageUrl = Hydrate::string($data['image_url'] ?? null);
         $this->valueUnavailableReason = Hydrate::string($data['value_unavailable_reason'] ?? null);
+        $this->prefilledValue = Hydrate::string($data['prefilled_value'] ?? null);
     }
 }

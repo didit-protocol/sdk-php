@@ -2457,6 +2457,12 @@ namespace Didit;
  *     content_base64: string,
  *     fields?: list<SignatureField>,
  * }
+ * @phpstan-type SessionSignSigner array{
+ *     role: string,
+ *     name: string,
+ *     email: string,
+ *     order?: int,
+ * }
  * @phpstan-type SessionsAddImagesParams array{
  *     file: \Didit\File|\Psr\Http\Message\StreamInterface|resource,
  *     model_type: string,
@@ -2564,6 +2570,14 @@ namespace Didit;
  * @phpstan-type SessionsCreateParamsSign array{
  *     documents?: list<SessionSignDocument>,
  *     field_values?: array<string, string|bool>,
+ *     signers?: list<SessionSignSigner>,
+ *     send_email?: bool,
+ *     bcc_completed?: list<string>,
+ *     message?: SessionsCreateParamsSignMessage,
+ * }
+ * @phpstan-type SessionsCreateParamsSignMessage array{
+ *     subject?: string,
+ *     body?: string,
  * }
  * @phpstan-type SessionsDeleteKybPartyDraftParams array{
  *     node_id?: string,
@@ -2947,7 +2961,7 @@ namespace Didit;
  * @phpstan-type SignatureField array{
  *     key: string,
  *     type: string,
- *     role?: string,
+ *     role?: string|null,
  *     page?: int,
  *     x?: float|int,
  *     y?: float|int,
@@ -2962,6 +2976,7 @@ namespace Didit;
  *     editable_when_prefilled?: bool,
  *     checked_by_default?: bool,
  *     date_format?: string,
+ *     default_value?: string|null,
  * }
  * @phpstan-type SignatureFieldAnchor array{
  *     text: string,
@@ -2977,6 +2992,9 @@ namespace Didit;
  *     max_length?: int,
  *     pattern?: string|null,
  *     message?: string|null,
+ *     date_format?: string|null,
+ *     min?: string|null,
+ *     max?: string|null,
  * }
  * @phpstan-type SimpleQuestionnaireElement array{
  *     id?: string,

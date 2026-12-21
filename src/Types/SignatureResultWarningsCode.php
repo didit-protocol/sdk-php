@@ -33,6 +33,8 @@ final class SignatureResultWarningsCode
 
     public const SIGNATURE_FIELD_DATA_MISSING = 'SIGNATURE_FIELD_DATA_MISSING';
 
+    public const SIGNATURE_VOIDED = 'SIGNATURE_VOIDED';
+
     private function __construct()
     {
     }

@@ -145,6 +145,48 @@ final class SignatureResult extends BaseModel
     /** Known values: {@see SignatureResultPlaceUnavailableReason}. */
     public readonly ?string $placeUnavailableReason;
 
+    /** Co-signing: the signer's role key. */
+    public readonly ?string $signerRole;
+
+    /** Co-signing: the signer's 1-based place in the order. */
+    public readonly ?int $signerOrder;
+
+    /**
+     * `multiple` when several people co-sign.
+     *
+     * Known values: {@see SignatureResultSignerMode}.
+     */
+    public readonly ?string $signerMode;
+
+    /**
+     * Co-signing order (`sequential` or `parallel`) when `signer_mode` is `multiple`, otherwise `null`.
+     *
+     * Known values: {@see SignatureResultSignerOrderMode}.
+     */
+    public readonly ?string $signerOrderMode;
+
+    /**
+     * Every co-signer of the step in signing order. Empty for single-signer steps.
+     *
+     * @var list<SignatureResultSigners>|null
+     */
+    public readonly ?array $signers;
+
+    /** `true` when every other signer has signed. */
+    public readonly ?bool $isFinalSigner;
+
+    /** The `all_signers_completed` field. */
+    public readonly ?bool $allSignersCompleted;
+
+    /** The signature that completed the request. */
+    public readonly ?string $finalSignatureId;
+
+    /** The `voided_at` field. */
+    public readonly ?\DateTimeImmutable $voidedAt;
+
+    /** A team member's email, or `api`. */
+    public readonly ?string $voidedBy;
+
     /**
      * @param array<string, mixed> $data the decoded JSON object
      */
@@ -178,5 +220,15 @@ final class SignatureResult extends BaseModel
         $this->ipAddress = Hydrate::string($data['ip_address'] ?? null);
         $this->place = Hydrate::string($data['place'] ?? null);
         $this->placeUnavailableReason = Hydrate::string($data['place_unavailable_reason'] ?? null);
+        $this->signerRole = Hydrate::string($data['signer_role'] ?? null);
+        $this->signerOrder = Hydrate::int($data['signer_order'] ?? null);
+        $this->signerMode = Hydrate::string($data['signer_mode'] ?? null);
+        $this->signerOrderMode = Hydrate::string($data['signer_order_mode'] ?? null);
+        $this->signers = Hydrate::list($data['signers'] ?? null, static fn (mixed $v) => Hydrate::model($v, SignatureResultSigners::class));
+        $this->isFinalSigner = Hydrate::bool($data['is_final_signer'] ?? null);
+        $this->allSignersCompleted = Hydrate::bool($data['all_signers_completed'] ?? null);
+        $this->finalSignatureId = Hydrate::string($data['final_signature_id'] ?? null);
+        $this->voidedAt = Hydrate::dateTime($data['voided_at'] ?? null);
+        $this->voidedBy = Hydrate::string($data['voided_by'] ?? null);
     }
 }
