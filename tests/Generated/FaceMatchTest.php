@@ -30,6 +30,18 @@ final class FaceMatchTest extends GeneratedTestCase
             'metadata' => [
                 'key' => 'value',
             ],
+            'processing' => [
+                'purposes' => [
+                    'purposes-value',
+                ],
+                'jurisdictions' => [
+                    'jurisdictions-value',
+                ],
+            ],
+            'biometric_consent' => [
+                'given_at' => '2026-01-15T10:30:00+00:00',
+                'text_version' => 'text_version-value',
+            ],
         ]);
 
         $request = $this->lastRequest();
@@ -60,6 +72,12 @@ final class FaceMatchTest extends GeneratedTestCase
             ],
             'metadata' => [
                 '{"key":"value"}',
+            ],
+            'processing' => [
+                '{"purposes":["purposes-value"],"jurisdictions":["jurisdictions-value"]}',
+            ],
+            'biometric_consent' => [
+                '{"given_at":"2026-01-15T10:30:00+00:00","text_version":"text_version-value"}',
             ],
         ], $this->multipartFields($request));
         self::assertSame(200, $result->rawResponse()?->status);

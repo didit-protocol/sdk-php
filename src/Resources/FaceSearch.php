@@ -40,7 +40,7 @@ final class FaceSearch extends BaseResource
             method: 'POST',
             path: '/v3/face-search/',
             bodyTypes: ['multipart'],
-            jsonHints: ['metadata' => ['o']],
+            jsonHints: ['metadata' => ['o'], 'processing' => ['o'], 'biometric_consent' => ['o']],
         ), [], $params, $options);
 
         return Types\FaceSearchSearchResponse::fromResponse($response);

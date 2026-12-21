@@ -40,7 +40,7 @@ final class IdVerification extends BaseResource
             method: 'POST',
             path: '/v3/id-verification/',
             bodyTypes: ['multipart'],
-            jsonHints: ['metadata' => ['o']],
+            jsonHints: ['metadata' => ['o'], 'processing' => ['o'], 'biometric_consent' => ['o']],
         ), [], $params, $options);
 
         return Types\IdVerificationVerifyResponse::fromResponse($response);

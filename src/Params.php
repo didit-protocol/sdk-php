@@ -41,6 +41,16 @@ namespace Didit;
  *     save_api_request?: bool,
  *     vendor_data?: string,
  *     metadata?: array<string, mixed>,
+ *     processing?: AgeEstimationEstimateParamsProcessing,
+ *     biometric_consent?: AgeEstimationEstimateParamsBiometricConsent,
+ * }
+ * @phpstan-type AgeEstimationEstimateParamsBiometricConsent array{
+ *     given_at: \DateTimeInterface|string,
+ *     text_version: string,
+ * }
+ * @phpstan-type AgeEstimationEstimateParamsProcessing array{
+ *     purposes?: list<string>,
+ *     jurisdictions?: list<string>,
  * }
  * @phpstan-type AmlScreenParams array{
  *     full_name: string,
@@ -1145,6 +1155,16 @@ namespace Didit;
  *     save_api_request?: bool,
  *     vendor_data?: string,
  *     metadata?: array<string, mixed>,
+ *     processing?: FaceMatchCompareParamsProcessing,
+ *     biometric_consent?: FaceMatchCompareParamsBiometricConsent,
+ * }
+ * @phpstan-type FaceMatchCompareParamsBiometricConsent array{
+ *     given_at: \DateTimeInterface|string,
+ *     text_version: string,
+ * }
+ * @phpstan-type FaceMatchCompareParamsProcessing array{
+ *     purposes?: list<string>,
+ *     jurisdictions?: list<string>,
  * }
  * @phpstan-type FaceSearchSearchParams array{
  *     user_image: \Didit\File|\Psr\Http\Message\StreamInterface|resource,
@@ -1153,6 +1173,16 @@ namespace Didit;
  *     save_api_request?: bool,
  *     vendor_data?: string,
  *     metadata?: array<string, mixed>,
+ *     processing?: FaceSearchSearchParamsProcessing,
+ *     biometric_consent?: FaceSearchSearchParamsBiometricConsent,
+ * }
+ * @phpstan-type FaceSearchSearchParamsBiometricConsent array{
+ *     given_at: \DateTimeInterface|string,
+ *     text_version: string,
+ * }
+ * @phpstan-type FaceSearchSearchParamsProcessing array{
+ *     purposes?: list<string>,
+ *     jurisdictions?: list<string>,
  * }
  * @phpstan-type FraudCheckAttributesRequest array{
  *     first_name?: string,
@@ -1221,6 +1251,16 @@ namespace Didit;
  *     save_api_request?: bool,
  *     vendor_data?: string,
  *     metadata?: array<string, mixed>,
+ *     processing?: IdVerificationVerifyParamsProcessing,
+ *     biometric_consent?: IdVerificationVerifyParamsBiometricConsent,
+ * }
+ * @phpstan-type IdVerificationVerifyParamsBiometricConsent array{
+ *     given_at: \DateTimeInterface|string,
+ *     text_version: string,
+ * }
+ * @phpstan-type IdVerificationVerifyParamsProcessing array{
+ *     purposes?: list<string>,
+ *     jurisdictions?: list<string>,
  * }
  * @phpstan-type IdWalletsStartAudkenniParams array{
  *     vendor_data?: string|null,
@@ -1896,6 +1936,16 @@ namespace Didit;
  *     save_api_request?: bool,
  *     vendor_data?: string,
  *     metadata?: array<string, mixed>,
+ *     processing?: PassiveLivenessCheckParamsProcessing,
+ *     biometric_consent?: PassiveLivenessCheckParamsBiometricConsent,
+ * }
+ * @phpstan-type PassiveLivenessCheckParamsBiometricConsent array{
+ *     given_at: \DateTimeInterface|string,
+ *     text_version: string,
+ * }
+ * @phpstan-type PassiveLivenessCheckParamsProcessing array{
+ *     purposes?: list<string>,
+ *     jurisdictions?: list<string>,
  * }
  * @phpstan-type PhoneAssessRiskBulkParams array{
  *     file: \Didit\File|\Psr\Http\Message\StreamInterface|resource,

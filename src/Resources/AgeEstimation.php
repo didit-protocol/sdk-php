@@ -41,7 +41,7 @@ final class AgeEstimation extends BaseResource
             method: 'POST',
             path: '/v3/age-estimation/',
             bodyTypes: ['multipart'],
-            jsonHints: ['metadata' => ['o']],
+            jsonHints: ['metadata' => ['o'], 'processing' => ['o'], 'biometric_consent' => ['o']],
         ), [], $params, $options);
 
         return Types\AgeEstimationEstimateResponse::fromResponse($response);
