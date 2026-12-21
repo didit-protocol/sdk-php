@@ -22,12 +22,11 @@ final class SignatureResultValidation extends BaseModel
 
     /**
      * `signature_provider_outcome_unknown` while `valid` is `null` (the signing outcome is not known yet);
-     * `signature_provider_failed` when the qualified trust service provider ended a Qualified (QES)
-     * signing without a signature: the attempt is back at review and the signer can ask for a new code;
-     * `signature_document_invalid` when Didit can't sign a document as it was uploaded (for example a PDF
-     * whose structure can't be read for signing, or one its author certified so no changes are allowed):
-     * an Advanced (AES) signing ends with `status` `declined`, nothing is signed or charged, and `detail`
-     * asks for...
+     * `signature_provider_failed` when the signing ended without a signature (the qualified trust service
+     * provider for a Qualified (QES) signing, or Didit's own seal for an Advanced (AES) signing that
+     * failed before anything was stored): `status` is `review`, `valid` is `false`, nothing is signed or
+     * charged, and the signer can ask for a new code and sign again; it clears once the new code is
+     * confirmed.
      */
     public readonly ?string $reason;
 
