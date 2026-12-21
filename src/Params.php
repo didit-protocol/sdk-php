@@ -2554,6 +2554,8 @@ namespace Didit;
  *     dry_run?: bool,
  *     face_templates?: bool,
  *     lawful_basis_confirmed?: bool,
+ *     skip_selfies?: bool,
+ *     biometric_attestation_version?: string,
  *     file?: \Didit\File|\Psr\Http\Message\StreamInterface|resource,
  * }
  * @phpstan-type SessionsImportsCreateParamsOptions array{
@@ -2573,11 +2575,16 @@ namespace Didit;
  * @phpstan-type SessionsImportsRetryParams array{
  *     credentials?: array<string, string>,
  *     file?: \Didit\File|\Psr\Http\Message\StreamInterface|resource,
+ *     lawful_basis_confirmed?: bool,
+ *     skip_selfies?: bool,
+ *     biometric_attestation_version?: string,
  * }
  * @phpstan-type SessionsImportsStartParams array{
  *     status_mapping?: array<string, string>,
  *     face_templates?: bool,
  *     lawful_basis_confirmed?: bool,
+ *     skip_selfies?: bool,
+ *     biometric_attestation_version?: string,
  * }
  * @phpstan-type SessionsListAmlScreeningHistoryParams array{
  *     node_id?: string,

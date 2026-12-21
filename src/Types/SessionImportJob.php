@@ -113,13 +113,14 @@ final class SessionImportJob extends BaseModel
     /**
      * What a dry run found: `total`, `by_status`, `already_in_didit`, `same_person`, `not_finished`,
      * `failed`, `unmapped_statuses` and `checks` (only the checks that fired, the same list as the job's
-     * `checks`).
+     * `checks`). A row with an invalid or future `biometric_consent_at` is counted in
+     * `dry_run_summary.failed` and in none of the other counts, as the import itself rejects it.
      *
      * @var array<string, mixed>|null
      */
     public readonly ?array $dryRunSummary;
 
-    /** The `face_templates_enabled` field. */
+    /** Whether face templates are built from the imported selfies. */
     public readonly ?bool $faceTemplatesEnabled;
 
     /** The `lawful_basis_confirmed_at` field. */
@@ -193,6 +194,15 @@ final class SessionImportJob extends BaseModel
     /** Who undid the import. */
     public readonly ?string $undoneBy;
 
+    /** Version of the attestation wording the operator confirmed; `null` when nobody attested. */
+    public readonly ?string $biometricAttestationVersion;
+
+    /** Whether the operator attested a lawful basis for the job's selfies and liveness videos. */
+    public readonly ?bool $biometricAttestationCoversSelfies;
+
+    /** Whether the job was started with `skip_selfies`: no selfie or liveness video is ingested. */
+    public readonly ?bool $biometricSkipSelfies;
+
     /**
      * @param array<string, mixed> $data the decoded JSON object
      */
@@ -246,5 +256,8 @@ final class SessionImportJob extends BaseModel
         $this->undoneCount = Hydrate::int($data['undone_count'] ?? null);
         $this->undoneAt = Hydrate::dateTime($data['undone_at'] ?? null);
         $this->undoneBy = Hydrate::string($data['undone_by'] ?? null);
+        $this->biometricAttestationVersion = Hydrate::string($data['biometric_attestation_version'] ?? null);
+        $this->biometricAttestationCoversSelfies = Hydrate::bool($data['biometric_attestation_covers_selfies'] ?? null);
+        $this->biometricSkipSelfies = Hydrate::bool($data['biometric_skip_selfies'] ?? null);
     }
 }
