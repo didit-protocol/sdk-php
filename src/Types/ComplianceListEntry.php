@@ -72,6 +72,23 @@ final class ComplianceListEntry extends BaseModel
     public readonly ?\DateTimeImmutable $createdAt;
 
     /**
+     * When the entry expires. A face added via Upload a face to a list or from a document-capture selfie
+     * always carries one: when it passes, Didit removes the entry together with its stored face, vectors
+     * and uploaded images, and the face stops matching. `null` for non-face entries, legacy face entries
+     * created before finite expiry existed, and entries taken from a session's liveness face (which remain
+     * on the list as decoupled entries if the session is operationally deleted, and are purged when you
+     * remove the entry, delete the User, or a covered US state's statutory cap is reached).
+     */
+    public readonly ?\DateTimeImmutable $expiresAt;
+
+    /**
+     * ISO 3166-2 subdivision stored for the entry (for example `US-IL`, `US-NY`, `CA-QC`, or `ES-MD`). US
+     * states with a statutory biometric retention cap shorten `expires_at`; subdivisions of other
+     * countries or non-capped US states are stored without shortening it. Empty string when not recorded.
+     */
+    public readonly ?string $jurisdiction;
+
+    /**
      * @param array<string, mixed> $data the decoded JSON object
      */
     public function __construct(array $data)
@@ -88,5 +105,7 @@ final class ComplianceListEntry extends BaseModel
         $this->referenceObjectUuid = Hydrate::string($data['reference_object_uuid'] ?? null);
         $this->metadata = Hydrate::model($data['metadata'] ?? null, ComplianceListEntryMetadata::class);
         $this->createdAt = Hydrate::dateTime($data['created_at'] ?? null);
+        $this->expiresAt = Hydrate::dateTime($data['expires_at'] ?? null);
+        $this->jurisdiction = Hydrate::string($data['jurisdiction'] ?? null);
     }
 }

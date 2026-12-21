@@ -119,8 +119,7 @@ final class Entries extends BaseResource
      * you have no verification session to reference. Didit detects the faces in the image, uses the
      * largest one, and creates an entry whose `value` and `reference_object_uuid` are the UUID of the new
      * face. A blocklisted face declines new sessions whose face matches; an allowlisted face skips the
-     * duplicated-face action and never overrides a blocklist match. In a sandbox application the image is
-     * not analyzed and the entry matches nothing. A scoped API key needs `workflows: write`.
+     * duplicated-face action and never overrides a blocklist match.
      *
      * `POST /v3/lists/{list_uuid}/entries/face-upload/`
      *
