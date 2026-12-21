@@ -18,7 +18,7 @@ final class EntriesTest extends GeneratedTestCase
 {
     public function testList(): void
     {
-        $this->queueJson(200, '{"count":2,"next":null,"previous":null,"results":[{"uuid":"bbbbbbbb-cccc-dddd-eeee-ffffffffffff","value":"X1234567","display_label":"Jane Doe - X1234567","comment":"","added_by":"api","reference_session_id":"33333333-4444-5555-6666-777777777777","reference_session_number":1042,"reference_session_type":"kyc","reference_object_uuid":"66666666-7777-8888-9999-000000000000","metadata":{"full_name":"Jane Doe","issuing_state":"ESP","document_type":"ID","region":"","document_number":"X1234567"},"created_at":"2026-10-12T10:06:12.774915Z"},{"uuid":"eeeeeeee-ffff-0000-1111-222222222222","value":"y7654321","display_label":"","comment":"Reported by a partner","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":null,"metadata":null,"created_at":"2026-10-03T07:48:30.552810Z"}]}');
+        $this->queueJson(200, '{"count":2,"next":null,"previous":null,"results":[{"uuid":"bbbbbbbb-cccc-dddd-eeee-ffffffffffff","value":"X1234567","display_label":"Jane Doe - X1234567","comment":"","added_by":"api","reference_session_id":"33333333-4444-5555-6666-777777777777","reference_session_number":1042,"reference_session_type":"kyc","reference_object_uuid":"66666666-7777-8888-9999-000000000000","metadata":{"full_name":"Jane Doe","issuing_state":"ESP","document_type":"ID","region":"","document_number":"X1234567"},"created_at":"2026-10-12T10:06:12.774915Z","expires_at":null,"jurisdiction":""},{"uuid":"eeeeeeee-ffff-0000-1111-222222222222","value":"y7654321","display_label":"","comment":"Reported by a partner","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":null,"metadata":null,"created_at":"2026-10-03T07:48:30.552810Z","expires_at":null,"jurisdiction":""}]}');
 
         $result = $this->client->lists->entries->list('listUuid-1', [
             'search' => 'search-value',
@@ -42,12 +42,12 @@ final class EntriesTest extends GeneratedTestCase
         self::assertCount(2, $result->results);
         self::assertContainsOnlyInstancesOf(Types\ComplianceListEntry::class, $result->results);
         self::assertFalse($result->hasNextPage());
-        self::assertSame($this->decoded('{"count":2,"next":null,"previous":null,"results":[{"uuid":"bbbbbbbb-cccc-dddd-eeee-ffffffffffff","value":"X1234567","display_label":"Jane Doe - X1234567","comment":"","added_by":"api","reference_session_id":"33333333-4444-5555-6666-777777777777","reference_session_number":1042,"reference_session_type":"kyc","reference_object_uuid":"66666666-7777-8888-9999-000000000000","metadata":{"full_name":"Jane Doe","issuing_state":"ESP","document_type":"ID","region":"","document_number":"X1234567"},"created_at":"2026-10-12T10:06:12.774915Z"},{"uuid":"eeeeeeee-ffff-0000-1111-222222222222","value":"y7654321","display_label":"","comment":"Reported by a partner","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":null,"metadata":null,"created_at":"2026-10-03T07:48:30.552810Z"}]}'), $result->toArray());
+        self::assertSame($this->decoded('{"count":2,"next":null,"previous":null,"results":[{"uuid":"bbbbbbbb-cccc-dddd-eeee-ffffffffffff","value":"X1234567","display_label":"Jane Doe - X1234567","comment":"","added_by":"api","reference_session_id":"33333333-4444-5555-6666-777777777777","reference_session_number":1042,"reference_session_type":"kyc","reference_object_uuid":"66666666-7777-8888-9999-000000000000","metadata":{"full_name":"Jane Doe","issuing_state":"ESP","document_type":"ID","region":"","document_number":"X1234567"},"created_at":"2026-10-12T10:06:12.774915Z","expires_at":null,"jurisdiction":""},{"uuid":"eeeeeeee-ffff-0000-1111-222222222222","value":"y7654321","display_label":"","comment":"Reported by a partner","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":null,"metadata":null,"created_at":"2026-10-03T07:48:30.552810Z","expires_at":null,"jurisdiction":""}]}'), $result->toArray());
     }
 
     public function testCreate(): void
     {
-        $this->queueJson(201, '{"uuid":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","value":"+14155552671","display_label":"","comment":"Reported fraud","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":null,"metadata":null,"created_at":"2026-10-12T10:04:51.220391Z"}');
+        $this->queueJson(201, '{"uuid":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","value":"+14155552671","display_label":"","comment":"Reported fraud","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":null,"metadata":null,"created_at":"2026-10-12T10:04:51.220391Z","expires_at":null,"jurisdiction":""}');
 
         $result = $this->client->lists->entries->create('listUuid-1', [
             'value' => 'value-value',
@@ -61,6 +61,9 @@ final class EntriesTest extends GeneratedTestCase
                 'reference_type' => 'transaction',
                 'reference_id' => 'reference_id-value',
             ],
+            'expires_in_days' => 1,
+            'expires_at' => '2026-01-15T10:30:00+00:00',
+            'jurisdiction' => 'jurisdiction-value',
         ]);
 
         $request = $this->lastRequest();
@@ -70,9 +73,9 @@ final class EntriesTest extends GeneratedTestCase
         self::assertSame([], $this->queryParams($request));
         self::assertSame(self::API_KEY, $request->getHeaderLine('x-api-key'));
         self::assertSame('application/json', $request->getHeaderLine('Content-Type'));
-        self::assertSame('{"value":"value-value","reference_session_id":"3f2c8a7e-5b1d-4c9a-8e6f-2a1b3c4d5e6f","reference_object_uuid":"3f2c8a7e-5b1d-4c9a-8e6f-2a1b3c4d5e6f","face_image_source":"liveness","reference_node_id":"reference_node_id-value","display_label":"display_label-value","comment":"comment-value","metadata":{"reference_type":"transaction","reference_id":"reference_id-value"}}', $this->canonicalBody($request));
+        self::assertSame('{"value":"value-value","reference_session_id":"3f2c8a7e-5b1d-4c9a-8e6f-2a1b3c4d5e6f","reference_object_uuid":"3f2c8a7e-5b1d-4c9a-8e6f-2a1b3c4d5e6f","face_image_source":"liveness","reference_node_id":"reference_node_id-value","display_label":"display_label-value","comment":"comment-value","metadata":{"reference_type":"transaction","reference_id":"reference_id-value"},"expires_in_days":1,"expires_at":"2026-01-15T10:30:00+00:00","jurisdiction":"jurisdiction-value"}', $this->canonicalBody($request));
         self::assertSame(201, $result->rawResponse()?->status);
-        self::assertSame($this->decoded('{"uuid":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","value":"+14155552671","display_label":"","comment":"Reported fraud","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":null,"metadata":null,"created_at":"2026-10-12T10:04:51.220391Z"}'), $result->toArray());
+        self::assertSame($this->decoded('{"uuid":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","value":"+14155552671","display_label":"","comment":"Reported fraud","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":null,"metadata":null,"created_at":"2026-10-12T10:04:51.220391Z","expires_at":null,"jurisdiction":""}'), $result->toArray());
         self::assertSame('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', $result->uuid);
     }
 
@@ -94,11 +97,14 @@ final class EntriesTest extends GeneratedTestCase
 
     public function testUploadFace(): void
     {
-        $this->queueJson(201, '{"uuid":"cccccccc-dddd-eeee-ffff-000000000000","value":"44444444-5555-6666-7777-888888888888","display_label":"Manually uploaded face","comment":"Known fraud attempt","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":"44444444-5555-6666-7777-888888888888","metadata":{"reference_image_url":"https://media.example.com/faces/reference.jpg?expires=1760263938&signature=3f9a1c"},"created_at":"2026-10-12T10:12:18.904467Z"}');
+        $this->queueJson(201, '{"uuid":"cccccccc-dddd-eeee-ffff-000000000000","value":"44444444-5555-6666-7777-888888888888","display_label":"Manually uploaded face","comment":"Known fraud attempt","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":"44444444-5555-6666-7777-888888888888","metadata":{"reference_image_url":"https://media.example.com/faces/reference.jpg?expires=1760263938&signature=3f9a1c"},"created_at":"2026-10-12T10:12:18.904467Z","expires_at":"2027-10-12T10:12:18.904467Z","jurisdiction":""}');
 
         $result = $this->client->lists->entries->uploadFace('listUuid-1', [
             'image' => 'ZmFrZQ==',
             'comment' => 'comment-value',
+            'expires_in_days' => 1,
+            'expires_at' => '2026-01-15T10:30:00+00:00',
+            'jurisdiction' => 'jurisdiction-value',
         ]);
 
         $request = $this->lastRequest();
@@ -108,9 +114,9 @@ final class EntriesTest extends GeneratedTestCase
         self::assertSame([], $this->queryParams($request));
         self::assertSame(self::API_KEY, $request->getHeaderLine('x-api-key'));
         self::assertSame('application/json', $request->getHeaderLine('Content-Type'));
-        self::assertSame('{"image":"ZmFrZQ==","comment":"comment-value"}', $this->canonicalBody($request));
+        self::assertSame('{"image":"ZmFrZQ==","comment":"comment-value","expires_in_days":1,"expires_at":"2026-01-15T10:30:00+00:00","jurisdiction":"jurisdiction-value"}', $this->canonicalBody($request));
         self::assertSame(201, $result->rawResponse()?->status);
-        self::assertSame($this->decoded('{"uuid":"cccccccc-dddd-eeee-ffff-000000000000","value":"44444444-5555-6666-7777-888888888888","display_label":"Manually uploaded face","comment":"Known fraud attempt","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":"44444444-5555-6666-7777-888888888888","metadata":{"reference_image_url":"https://media.example.com/faces/reference.jpg?expires=1760263938&signature=3f9a1c"},"created_at":"2026-10-12T10:12:18.904467Z"}'), $result->toArray());
+        self::assertSame($this->decoded('{"uuid":"cccccccc-dddd-eeee-ffff-000000000000","value":"44444444-5555-6666-7777-888888888888","display_label":"Manually uploaded face","comment":"Known fraud attempt","added_by":"api","reference_session_id":null,"reference_session_number":null,"reference_session_type":null,"reference_object_uuid":"44444444-5555-6666-7777-888888888888","metadata":{"reference_image_url":"https://media.example.com/faces/reference.jpg?expires=1760263938&signature=3f9a1c"},"created_at":"2026-10-12T10:12:18.904467Z","expires_at":"2027-10-12T10:12:18.904467Z","jurisdiction":""}'), $result->toArray());
         self::assertSame('cccccccc-dddd-eeee-ffff-000000000000', $result->uuid);
     }
 }

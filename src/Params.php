@@ -1548,6 +1548,9 @@ namespace Didit;
  *     display_label?: string,
  *     comment?: string,
  *     metadata?: ListsEntriesCreateParamsMetadata,
+ *     expires_in_days?: int|null,
+ *     expires_at?: \DateTimeInterface|string|null,
+ *     jurisdiction?: string,
  * }
  * @phpstan-type ListsEntriesCreateParamsMetadata array{
  *     reference_type?: string,
@@ -1562,6 +1565,9 @@ namespace Didit;
  * @phpstan-type ListsEntriesUploadFaceParams array{
  *     image: string,
  *     comment?: string,
+ *     expires_in_days?: int|null,
+ *     expires_at?: \DateTimeInterface|string|null,
+ *     jurisdiction?: string,
  * }
  * @phpstan-type ListsListParams array{
  *     list_type?: string,
