@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.74.0](https://github.com/didit-protocol/sdk-php/compare/v2.73.0...v2.74.0) (2026-12-21)
+
+
+### API changes that can break typed code
+
+* **spec:** `sessions.import_shared()` (`POST /v3/session/import-shared/`): response `signatures[].documents[].fields[].role`: can now be null ([c6a316a](https://github.com/didit-protocol/sdk-php/commit/c6a316a79373f8b7ca26cc227962dbbf5e092056))
+* **spec:** `sessions.retrieve_decision()` (`GET /v3/session/{sessionId}/decision/`): response `signatures[].documents[].fields[].role`: can now be null ([c6a316a](https://github.com/didit-protocol/sdk-php/commit/c6a316a79373f8b7ca26cc227962dbbf5e092056))
+* **spec:** `sessions.signatures.validate()` (`POST /v3/session/{sessionId}/signatures/{nodeId}/validate/`): response `signatures[].documents[].fields[].role`: can now be null ([c6a316a](https://github.com/didit-protocol/sdk-php/commit/c6a316a79373f8b7ca26cc227962dbbf5e092056))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-21 ([c6a316a](https://github.com/didit-protocol/sdk-php/commit/c6a316a79373f8b7ca26cc227962dbbf5e092056))
+
 ## [2.73.0](https://github.com/didit-protocol/sdk-php/compare/v2.72.0...v2.73.0) (2026-12-21)
 
 
