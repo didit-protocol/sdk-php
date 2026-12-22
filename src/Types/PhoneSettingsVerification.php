@@ -27,14 +27,20 @@ final class PhoneSettingsVerification extends BaseModel
     public readonly ?int $resendLimit;
 
     /**
-     * The default order.
+     * The order a send that names no channel follows, and the order [moving to the next
+     * channel](/standalone-apis/phone-verifications-next) walks. Until you save your own, it is `silent`,
+     * `whatsapp`, `sms`, except for numbers in Uzbekistan (+998), where Telegram goes before WhatsApp:
+     * `silent`, `telegram`, `whatsapp`, `sms`.
      *
      * @var list<string>|null
      */
     public readonly ?array $channelOrder;
 
     /**
-     * fixed or conversion.
+     * How the SMS route of a code is picked. `conversion` (the default): Didit picks the route in every
+     * country and rests one whose codes are not being entered. `fixed`: the `route` you set for a country
+     * in [the country settings](/standalone-apis/phone-countries) goes first, and the other route is used
+     * when that one cannot take the code. It never changes the channel, which `channel_order` decides.
      *
      * Known values: {@see PhoneSettingsVerificationRouting}.
      */
