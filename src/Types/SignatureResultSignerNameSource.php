@@ -7,14 +7,14 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * How the signer's name was supplied: `verified_id`, `declared` (typed by the signer), or `sender`
- * (given by the sender on a co-signing request).
+ * How the signer's name was supplied: `verified` (from the ID checked in the session), `declared`
+ * (typed by the signer), or `sender` (given by the sender on a co-signing request).
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
 final class SignatureResultSignerNameSource
 {
-    public const VERIFIED_ID = 'verified_id';
+    public const VERIFIED = 'verified';
 
     public const DECLARED = 'declared';
 
