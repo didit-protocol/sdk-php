@@ -81,7 +81,22 @@ final class AMLScreeningHitsScoreBreakdown extends BaseModel
     /** Human-readable description of the document number effect on the score. */
     public readonly ?string $documentNumberEffect;
 
-    /** Final weighted match score (0-100). */
+    /**
+     * Minimum match score applied to a company hit because the screened name exactly equals one of the
+     * record's aliases in any script, after ignoring case, spacing, quotes, edge punctuation and a
+     * recognized leading legal form (for example `АО`, `ПАО`, `JSC`). The value is the higher of 75 and
+     * the match score threshold, rounded up. Present only when it raised `total_score`; absent otherwise.
+     */
+    public readonly ?int $scoreFloor;
+
+    /**
+     * Why `score_floor` was applied. Present only together with `score_floor`.
+     *
+     * Known values: {@see AMLScreeningHitsScoreBreakdownScoreFloorReason}.
+     */
+    public readonly ?string $scoreFloorReason;
+
+    /** Final weighted match score (0-100). Never below `score_floor` when that field is present. */
     public readonly ?int $totalScore;
 
     /**
@@ -107,6 +122,8 @@ final class AMLScreeningHitsScoreBreakdown extends BaseModel
         $this->countryContribution = Hydrate::float($data['country_contribution'] ?? null);
         $this->documentNumberMatchType = Hydrate::string($data['document_number_match_type'] ?? null);
         $this->documentNumberEffect = Hydrate::string($data['document_number_effect'] ?? null);
+        $this->scoreFloor = Hydrate::int($data['score_floor'] ?? null);
+        $this->scoreFloorReason = Hydrate::string($data['score_floor_reason'] ?? null);
         $this->totalScore = Hydrate::int($data['total_score'] ?? null);
     }
 }
