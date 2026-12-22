@@ -13,10 +13,7 @@ use Didit\Core\Hydrate;
  * Whether the session required explicit biometric consent before a face capture, why, and the evidence
  * of the answer. User Verification (KYC) sessions only; the same object is in the `decision` of
  * session webhooks. `null` when the session was never evaluated, for example a workflow without a face
- * capture. Fields with no recorded value are `null`. A native SDK below 4.10.0, or one that does not
- * report its version, cannot show the consent step: its face captures run as before, and a session
- * that required consent then reports `status: "pending"` with `reason:
- * "BIOMETRIC_CONSENT_UNSUPPORTED_SDK"`.
+ * capture. Fields with no recorded value are `null`.
  */
 final class SessionDecisionBiometricConsent extends BaseModel
 {
