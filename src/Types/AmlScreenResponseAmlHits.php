@@ -35,7 +35,9 @@ final class AmlScreenResponseAmlHits extends BaseModel
 
     /**
      * Identity confidence (0-100). Compared against `aml_match_score_threshold` to split False Positives
-     * from Possible Matches.
+     * from Possible Matches. For a company hit whose name exactly equals one of the record's aliases in
+     * any script, at least the higher of 75 and `aml_match_score_threshold`, rounded up (see
+     * `score_breakdown.score_floor`).
      */
     public readonly ?float $matchScore;
 
