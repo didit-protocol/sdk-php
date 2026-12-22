@@ -74,10 +74,7 @@ final class ComplianceListEntry extends BaseModel
     /**
      * When the entry expires. A face added via Upload a face to a list or from a document-capture selfie
      * always carries one: when it passes, Didit removes the entry together with its stored face, vectors
-     * and uploaded images, and the face stops matching. `null` for non-face entries, legacy face entries
-     * created before finite expiry existed, and entries taken from a session's liveness face (which remain
-     * on the list as decoupled entries if the session is operationally deleted, and are purged when you
-     * remove the entry, delete the User, or a covered US state's statutory cap is reached).
+     * and uploaded images, and the face stops matching.
      */
     public readonly ?\DateTimeImmutable $expiresAt;
 
