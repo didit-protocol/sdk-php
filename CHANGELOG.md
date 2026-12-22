@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.76.0](https://github.com/didit-protocol/sdk-php/compare/v2.75.0...v2.76.0) (2026-12-22)
+
+
+### API changes that can break typed code
+
+* **spec:** `sessions.create()` (`POST /v3/session/`): response `signers[].name`: can now be null ([844c20f](https://github.com/didit-protocol/sdk-php/commit/844c20fd43e0847d6eb431b316532737a31c5826))
+* **spec:** `sessions.import_shared()` (`POST /v3/session/import-shared/`): response `signatures[].signer.name_source`: enum value `verified_id` removed ([844c20f](https://github.com/didit-protocol/sdk-php/commit/844c20fd43e0847d6eb431b316532737a31c5826))
+* **spec:** `sessions.retrieve_decision()` (`GET /v3/session/{sessionId}/decision/`): response `signatures[].signer.name_source`: enum value `verified_id` removed ([844c20f](https://github.com/didit-protocol/sdk-php/commit/844c20fd43e0847d6eb431b316532737a31c5826))
+* **spec:** `sessions.signatures.resend()` (`POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/`): response `signatures[].signer.name_source`: enum value `verified_id` removed ([844c20f](https://github.com/didit-protocol/sdk-php/commit/844c20fd43e0847d6eb431b316532737a31c5826))
+* **spec:** `sessions.signatures.validate()` (`POST /v3/session/{sessionId}/signatures/{nodeId}/validate/`): response `signatures[].signer.name_source`: enum value `verified_id` removed ([844c20f](https://github.com/didit-protocol/sdk-php/commit/844c20fd43e0847d6eb431b316532737a31c5826))
+* **spec:** `sessions.signatures.void()` (`POST /v3/session/{sessionId}/signatures/{nodeId}/void/`): response `signatures[].signer.name_source`: enum value `verified_id` removed ([844c20f](https://github.com/didit-protocol/sdk-php/commit/844c20fd43e0847d6eb431b316532737a31c5826))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-22 ([844c20f](https://github.com/didit-protocol/sdk-php/commit/844c20fd43e0847d6eb431b316532737a31c5826))
+
 ## [2.75.0](https://github.com/didit-protocol/sdk-php/compare/v2.74.0...v2.75.0) (2026-12-22)
 
 
