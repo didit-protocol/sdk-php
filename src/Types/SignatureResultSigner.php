@@ -40,8 +40,8 @@ final class SignatureResultSigner extends BaseModel
     public readonly ?string $identitySessionId;
 
     /**
-     * How the signer's name was supplied: `verified_id`, `declared` (typed by the signer), or `sender`
-     * (given by the sender on a co-signing request).
+     * How the signer's name was supplied: `verified` (from the ID checked in the session), `declared`
+     * (typed by the signer), or `sender` (given by the sender on a co-signing request).
      *
      * Known values: {@see SignatureResultSignerNameSource}.
      */

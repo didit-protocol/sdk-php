@@ -2459,7 +2459,7 @@ namespace Didit;
  * }
  * @phpstan-type SessionSignSigner array{
  *     role: string,
- *     name: string,
+ *     name?: string|null,
  *     email: string,
  *     order?: int,
  * }

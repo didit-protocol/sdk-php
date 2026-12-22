@@ -29,7 +29,10 @@ final class SignatureSigner extends BaseModel
     /** The `label` field. */
     public readonly ?string $label;
 
-    /** The `name` field. */
+    /**
+     * The name the sender gave, or the one the signer typed. `null` until a signer sent without a name
+     * signs.
+     */
     public readonly ?string $name;
 
     /** The `email` field. */
