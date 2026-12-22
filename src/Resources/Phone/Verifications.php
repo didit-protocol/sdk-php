@@ -114,9 +114,9 @@ final class Verifications extends BaseResource
      * Move to the next channel now, without waiting for the current step's timeout, or jump to `channel`.
      * A successful send keeps the same verification ID and expiry, but the new channel may deliver a
      * different code than the earlier sends; only [a same-window
-     * retry](/standalone-apis/phone-verifications-retry) promises the same code. When every channel in the
-     * order was tried, the endpoint returns `409 no_next_channel`; a verification that already ended
-     * returns `409 already_final`.
+     * retry](/standalone-apis/phone-verifications-retry) promises the same code. The next channel is the
+     * one after the current channel in your application's `channel_order`, then Telegram and voice when
+     * the order leaves them out.
      *
      * `POST /v3/phone/verifications/{verification_id}/next/`
      *
