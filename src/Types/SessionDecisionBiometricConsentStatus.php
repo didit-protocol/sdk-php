@@ -8,8 +8,11 @@ namespace Didit\Types;
 
 /**
  * `not_required`; `pending` (required and not given: the person has not answered yet, or `reason` says
- * why it was not collected); `given`; `declined` (a decline was recorded and the session ended as
- * `Declined`; no Didit screen offers a decline today).
+ * why it was not collected); `given`; `declined` (the person declined and the session ended as
+ * `Declined`); `alternative_selected` (Quebec only: the person chose the verification that uses no
+ * biometrics, `verification_mode` is `non_biometric_alternative`, and the session's face data was
+ * deleted. The session goes to `In Review` for a person to decide; this value stays after they do, so
+ * read the session's own `status` for the outcome).
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
@@ -22,6 +25,8 @@ final class SessionDecisionBiometricConsentStatus
     public const GIVEN = 'given';
 
     public const DECLINED = 'declined';
+
+    public const ALTERNATIVE_SELECTED = 'alternative_selected';
 
     private function __construct()
     {

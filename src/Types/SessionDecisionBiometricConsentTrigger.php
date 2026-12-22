@@ -7,12 +7,12 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * Why consent is required, or how it was satisfied. `declared_state`: you declared a covered state
- * (`user_state`, or a US address in `expected_details`). `ip_state`: the person's IP is in a covered
- * state (Illinois, Texas, Colorado). `ip_unknown`: the evidence places the person in the US but the
+ * Why consent is required, or how it was satisfied. `declared_state`: you declared a covered state or
+ * Quebec (`user_state`, or a US address in `expected_details`). `ip_state`: the person's IP is in
+ * Illinois, Texas, Colorado or Quebec. `ip_unknown`: the evidence places the person in the US but the
  * state cannot be told (the IP is in the US with no state, or cannot be located while your details or
  * the document place the person in the US). `document_issuer`: the identity document was issued by a
- * covered state. `forced`: the application's mode is Always.
+ * covered state or Quebec. `forced`: the application's mode is Always.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
