@@ -21,12 +21,12 @@ final class SessionDecisionBiometricConsent extends BaseModel
     public readonly ?bool $required;
 
     /**
-     * Why consent is required, or how it was satisfied. `declared_state`: you declared a covered state
-     * (`user_state`, or a US address in `expected_details`). `ip_state`: the person's IP is in a covered
-     * state (Illinois, Texas, Colorado). `ip_unknown`: the evidence places the person in the US but the
+     * Why consent is required, or how it was satisfied. `declared_state`: you declared a covered state or
+     * Quebec (`user_state`, or a US address in `expected_details`). `ip_state`: the person's IP is in
+     * Illinois, Texas, Colorado or Quebec. `ip_unknown`: the evidence places the person in the US but the
      * state cannot be told (the IP is in the US with no state, or cannot be located while your details or
      * the document place the person in the US). `document_issuer`: the identity document was issued by a
-     * covered state. `forced`: the application's mode is Always.
+     * covered state or Quebec. `forced`: the application's mode is Always.
      *
      * Known values: {@see SessionDecisionBiometricConsentTrigger}.
      */
@@ -34,8 +34,11 @@ final class SessionDecisionBiometricConsent extends BaseModel
 
     /**
      * `not_required`; `pending` (required and not given: the person has not answered yet, or `reason` says
-     * why it was not collected); `given`; `declined` (a decline was recorded and the session ended as
-     * `Declined`; no Didit screen offers a decline today).
+     * why it was not collected); `given`; `declined` (the person declined and the session ended as
+     * `Declined`); `alternative_selected` (Quebec only: the person chose the verification that uses no
+     * biometrics, `verification_mode` is `non_biometric_alternative`, and the session's face data was
+     * deleted. The session goes to `In Review` for a person to decide; this value stays after they do, so
+     * read the session's own `status` for the outcome).
      *
      * Known values: {@see SessionDecisionBiometricConsentStatus}.
      */
@@ -105,8 +108,9 @@ final class SessionDecisionBiometricConsent extends BaseModel
     public readonly ?string $documentState;
 
     /**
-     * US states (USPS codes, for example `IL`) whose biometric law covers the person. `US` when the
-     * evidence places the person in the US but no state is known. Empty when none applies.
+     * Jurisdictions whose biometric law covers the person: US states as USPS codes (for example `IL`), and
+     * `CA-QC` for Quebec. `US` when the evidence places the person in the US but no state is known. Empty
+     * when none applies.
      *
      * @var list<string>|null
      */
@@ -134,10 +138,25 @@ final class SessionDecisionBiometricConsent extends BaseModel
     public readonly ?string $declineReason;
 
     /**
-     * When the decline deleted the session's face images, videos and face templates. `null` unless a
-     * decline was recorded.
+     * When the decline, or the Quebec alternative, deleted the session's face images, videos and face
+     * templates. `null` unless a decline or the alternative was recorded.
      */
     public readonly ?\DateTimeImmutable $faceDataDeletedAt;
+
+    /**
+     * Id of the record Didit wrote with the person's answer. Quote it when you ask Didit about the answer.
+     * Also set for consent you collected yourself (`customer_collected`). `null` while the person has not
+     * answered.
+     */
+    public readonly ?string $receiptId;
+
+    /**
+     * `non_biometric_alternative` when the person chose the verification that uses no biometrics (`status:
+     * "alternative_selected"`, Quebec only), otherwise `null`.
+     *
+     * Known values: {@see SessionDecisionBiometricConsentVerificationMode}.
+     */
+    public readonly ?string $verificationMode;
 
     /**
      * @param array<string, mixed> $data the decoded JSON object
@@ -172,5 +191,7 @@ final class SessionDecisionBiometricConsent extends BaseModel
         $this->reason = Hydrate::string($data['reason'] ?? null);
         $this->declineReason = Hydrate::string($data['decline_reason'] ?? null);
         $this->faceDataDeletedAt = Hydrate::dateTime($data['face_data_deleted_at'] ?? null);
+        $this->receiptId = Hydrate::string($data['receipt_id'] ?? null);
+        $this->verificationMode = Hydrate::string($data['verification_mode'] ?? null);
     }
 }

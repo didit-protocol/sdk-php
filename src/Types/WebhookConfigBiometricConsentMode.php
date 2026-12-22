@@ -9,10 +9,10 @@ namespace Didit\Types;
 /**
  * When the hosted flow and the native SDKs ask the person for explicit biometric consent before a face
  * capture. `auto` (default) asks only where a trigger applies: a declared state, the person's IP, or
- * the identity document's issuer is in Illinois, Texas or Colorado, or the person looks to be in the
- * US without a known state. `always` asks every person whose workflow captures a face. `never` never
- * shows the step, and you collect consent yourself before the selfie. Each change is recorded in the
- * audit log. See [Biometric consent](https://docs.didit.me/getting-started/biometric-consent).
+ * the identity document's issuer is in Illinois, Texas, Colorado or Quebec, or the person looks to be
+ * in the US without a known state. `always` asks every person whose workflow captures a face. `never`
+ * never shows the step, and you collect consent yourself before the selfie. Each change is recorded in
+ * the audit log. See [Biometric consent](https://docs.didit.me/getting-started/biometric-consent).
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
