@@ -7,10 +7,10 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * `Approved` when no warning resolves to a decline and the requested document-liveness check produced
- * a usable result; `In Review` when that requested check produced no usable result
- * (`DOCUMENT_LIVENESS_NOT_COMPUTED`); `Declined` when a warning resolves to a decline, the `warnings`
- * list explains why.
+ * `Declined` when a warning resolves to a decline, whatever else was found. Otherwise `In Review` when
+ * the requested document-liveness check produced no usable result (`DOCUMENT_LIVENESS_NOT_COMPUTED`),
+ * or when the `back_image` repeats the front of the document (`DOCUMENT_SIDES_MISMATCH` with
+ * `log_type: "warning"`). Otherwise `Approved`. The `warnings` list explains why.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
