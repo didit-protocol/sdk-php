@@ -53,11 +53,11 @@ final class DatabaseValidationValidateResponseDatabaseValidation extends BaseMod
     /**
      * Overall comparison result across the services that compared fields: any `full_match` → `full_match`;
      * else any `partial_match` → `partial_match`; else `no_match`. Four results override the aggregate
-     * whatever another service returned: a rejected fingerprint comparison floors it to `no_match`, a
-     * fraud-list hit from the South Africa fraud screening floors it to `partial_match`, a `DECEASED`
-     * answer from Brazil's CPF and name check (`bra_cpf_name_check`, formerly `bra_death_check`) floors it
-     * to `no_match` however well the submitted data matches the record, and a deceased flag that carries
-     * no compare...
+     * whatever another service returned: a rejected fingerprint or selfie comparison
+     * (`BIOMETRIC_NO_MATCH`, or `validation.biometric: no_match`) floors it to `no_match`, a fraud-list
+     * hit from the South Africa fraud screening floors it to `partial_match`, a `DECEASED` answer from
+     * Brazil's CPF and name check (`bra_cpf_name_check`, formerly `bra_death_check`) floors it to
+     * `no_match` however well the submitte...
      *
      * Known values: {@see DatabaseValidationValidateResponseDatabaseValidationMatchType}.
      */
