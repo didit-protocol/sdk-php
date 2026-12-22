@@ -23,13 +23,19 @@ final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends BaseModel
      */
     public readonly ?int $eventsRejected;
 
-    /** Events whose public IP address was resolved, from the cache or freshly. */
+    /**
+     * Events whose public IP address was resolved, from the cache or freshly. An event whose lookup was
+     * skipped because the organization could not pay for it is not counted.
+     */
     public readonly ?int $enrichmentLookups;
 
-    /** Lookups answered from the cache. */
+    /** Lookups answered from the cache or from an already stored record. */
     public readonly ?int $enrichmentCacheHits;
 
-    /** Lookups that needed a fresh resolution of the address. */
+    /**
+     * Lookups a remote IP provider answered, either a first lookup or a refresh of a stored record.
+     * Answers from the local fallback database are not counted.
+     */
     public readonly ?int $enrichmentProviderCalls;
 
     /**
@@ -38,7 +44,10 @@ final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends BaseModel
      */
     public readonly ?int $enrichmentSkippedLowValue;
 
-    /** Addresses that needed a fresh resolution. */
+    /**
+     * Addresses whose first stored record these events created, whichever source answered. Only a first
+     * record created by a remote provider is charged (`event_ip_lookup`).
+     */
     public readonly ?int $uniqueIpsSeen;
 
     /** The `days` value applied after clamping. */
@@ -54,7 +63,7 @@ final class MonitoringEventsRetrieveEnrichmentMetricsResponse extends BaseModel
     public readonly ?float $uniqueIpRatio;
 
     /**
-     * Fresh resolutions per 1000 ingested events, rounded to 2 decimals. Null when no events were
+     * Remote provider lookups per 1000 ingested events, rounded to 2 decimals. Null when no events were
      * ingested.
      */
     public readonly ?float $providerCallsPer1kEvents;
