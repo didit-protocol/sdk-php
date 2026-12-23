@@ -270,7 +270,10 @@ final class SessionDecisionIdVerifications extends BaseModel
     public readonly ?array $extractedData;
 
     /**
-     * Data read from the document's barcodes. Empty when the document has none or none was read.
+     * Data read from the document's barcodes. Empty when the document has none or none was read. When the
+     * person refused biometrics (`biometric_consent.status` is `declined` or `alternative_selected`), each
+     * barcode keeps its `type`, `position` and `side`, and its `data` is an empty string: on some
+     * documents the code holds the person's photo.
      *
      * @var list<array<string, mixed>>|null
      */
