@@ -51,7 +51,8 @@ final class TravelRuleSettingsDetail extends BaseModel
     public readonly ?int $confirmationTimeoutHours;
 
     /**
-     * What happens to the underlying transaction when a transfer expires. Default HOLD. sunrise_policy and
+     * What happens to the underlying transaction when a transfer expires. Default HOLD. A transaction that
+     * was already declined, or that a reviewer has decided, keeps its status. sunrise_policy and
      * non_responsive_policy take precedence when they apply and are set.
      *
      * Known values: {@see TravelRuleSettingsDetailTimeoutOutcome}.
