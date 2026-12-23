@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.78.0](https://github.com/didit-protocol/sdk-php/compare/v2.77.0...v2.78.0) (2026-12-23)
+
+
+### API changes that can break typed code
+
+* **spec:** `id_verification.verify()` (`POST /v3/id-verification/`): response `id_verification.barcodes[].data_raw`: removed ([24d6dd1](https://github.com/didit-protocol/sdk-php/commit/24d6dd1e221879899f731f6cbe017c21f61714d1))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-23 ([24d6dd1](https://github.com/didit-protocol/sdk-php/commit/24d6dd1e221879899f731f6cbe017c21f61714d1))
+
 ## [2.77.0](https://github.com/didit-protocol/sdk-php/compare/v2.76.0...v2.77.0) (2026-12-22)
 
 
