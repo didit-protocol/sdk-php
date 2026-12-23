@@ -478,8 +478,11 @@ final class Bank extends BaseResource
     /**
      * Get account balances.
      *
-     * Returns the typed balances of an account with their reference dates. Balances are replaced at each
-     * sync.
+     * Returns the typed balances of an account with their reference dates and nullable top-level
+     * `last_synced_at` fetch timestamp (`null` when no balance has been fetched yet). Balances are
+     * replaced at each sync in the UK and Europe; in the United States, balances are fetched only when you
+     * call an optional paid on-demand refresh (`refresh_connection`, when `balances` is in
+     * `scopes_granted`).
      *
      * `GET /v3/bank/accounts/{account_id}/balances/`
      *
