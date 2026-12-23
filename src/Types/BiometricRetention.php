@@ -16,7 +16,11 @@ final class BiometricRetention extends BaseModel
 {
     /**
      * Codes of the US states whose biometric rules set a deletion limit for this person (`US` when the
-     * state is unknown). Empty when none applies.
+     * state is unknown). Empty when none applies. More than one can be listed, and the shortest limit
+     * among them applies to `deletes_at`. Each of these counts: `user_state`; the US address in
+     * `expected_details`, when no `user_state` is sent or `biometric_consent` is sent; the person's IP;
+     * and the state that issued the ID document. The IP, the ID document and an address on its own count
+     * only when the workflow captures a face.
      *
      * @var list<string>|null
      */
