@@ -396,7 +396,7 @@ final class SessionDecision extends BaseModel
      */
     public readonly ?InvestigatorBlock $investigator;
 
-    /** When the live biometric data of this session is deleted. */
+    /** When the live biometric data of this session is scheduled to be deleted. */
     public readonly ?BiometricRetention $biometricRetention;
 
     /**
