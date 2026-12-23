@@ -43,8 +43,9 @@ final class VerifyEmailResponse extends BaseModel
     public readonly ?ApplicationCredentialsSummary $sandboxApplication;
 
     /**
-     * Present and `true` when the account already has an authenticator app or a passkey. The response then
-     * carries `temp_token` instead of tokens and application keys.
+     * Present and `true` when the account already has an authenticator app or a passkey and is already
+     * linked to the Didit console. The response then carries `temp_token` instead of tokens and
+     * application keys.
      */
     public readonly ?bool $field2faRequired;
 

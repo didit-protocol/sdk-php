@@ -67,9 +67,11 @@ final class Account extends BaseResource
      * Verify Email and Issue Credentials.
      *
      * Step 2 of onboarding. Exchanges the 6-char code for a verified account, a default org+app, and a JWT
-     * pair. Persist the returned `api_key`. An account that already has an authenticator app or a passkey
-     * gets the same second-factor step as the login instead: `2fa_required: true` and a `temp_token`, with
-     * no tokens and no application keys.
+     * pair. Persist the returned `api_key`. A pending signup that already has an authenticator app or a
+     * passkey, and is already linked to the Didit console, gets the same second-factor step as the login
+     * instead: `2fa_required: true` and a `temp_token`, with no tokens and no application keys. The staged
+     * password is not applied and no session is revoked. Without that console link, the code is rejected
+     * with HTTP 400.
      *
      * `POST /programmatic/verify-email/`
      *
