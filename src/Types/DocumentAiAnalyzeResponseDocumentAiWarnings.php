@@ -47,10 +47,18 @@ final class DocumentAiAnalyzeResponseDocumentAiWarnings extends BaseModel
      */
     public readonly ?string $logType;
 
-    /** Human-readable one-liner for the risk. */
+    /**
+     * Human-readable one-liner for the risk. For `DOCUMENT_AI_NAME_MISMATCH` it reads `Name mismatch with
+     * expected details`, whether the expected name is a person's or a business's.
+     */
     public readonly ?string $shortDescription;
 
-    /** Human-readable explanation, interpolated with `additional_data` where relevant. */
+    /**
+     * Human-readable explanation, interpolated with `additional_data` where relevant. For
+     * `DOCUMENT_AI_NAME_MISMATCH` it reads `The name extracted from the document does not match the
+     * expected name for this session: the name on the person's identity document, the expected details
+     * supplied, or the business's company name.`.
+     */
     public readonly ?string $longDescription;
 
     /**
