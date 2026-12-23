@@ -7,8 +7,8 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * How the record originated: `LIVE` for transactions submitted through the API or SDK, `IMPORTED` for
- * transactions loaded through the console import.
+ * How the record originated: `LIVE` for transactions submitted directly through the API or SDK,
+ * `IMPORTED` for transactions loaded by an import job, from the console or the import API.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
