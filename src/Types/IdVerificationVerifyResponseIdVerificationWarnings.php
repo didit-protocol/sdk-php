@@ -33,7 +33,10 @@ final class IdVerificationVerifyResponseIdVerificationWarnings extends BaseModel
 
     /**
      * Extra context for some risks (e.g. `POSSIBLE_DUPLICATED_USER` includes `duplicated_session_id`);
-     * `null` for most.
+     * `null` for most. `DOCUMENT_SIDES_MISMATCH` carries `{"front_back_holder_names_differ": true}` when
+     * the names printed on the two sides share no word; that evidence never contains either name.
+     * `DATA_INCONSISTENT` carries `mismatched_fields` (the field names) and what each side printed under
+     * `front` and `back`.
      *
      * @var array<string, mixed>|null
      */

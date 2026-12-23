@@ -20,7 +20,11 @@ final class BankBalances extends BaseModel
     /** @var list<BankBalance>|null */
     public readonly ?array $balances;
 
-    /** When the balances were last fetched from the bank. */
+    /**
+     * When the balances were last fetched from the bank, or `null` when balances have not been fetched yet
+     * (for example before the first explicit refresh on connections where balances are fetched only on
+     * demand).
+     */
     public readonly ?\DateTimeImmutable $lastSyncedAt;
 
     /**

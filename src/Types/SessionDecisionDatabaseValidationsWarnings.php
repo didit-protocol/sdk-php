@@ -27,7 +27,13 @@ final class SessionDecisionDatabaseValidationsWarnings extends BaseModel
     /** The `risk` field. */
     public readonly ?string $risk;
 
-    /** @var array<string, mixed>|null */
+    /**
+     * Extra context for the warning, when available. On `COULD_NOT_PERFORM_DATABASE_VALIDATION`,
+     * `services` lists each check that ran without a usable answer, once, and `reason`, when present, is
+     * the warning's `long_description`.
+     *
+     * @var array<string, mixed>|null
+     */
     public readonly ?array $additionalData;
 
     /** The `log_type` field. */

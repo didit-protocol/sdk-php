@@ -31,8 +31,9 @@ final class BankConnectionSync extends BaseModel
     public readonly ?string $initialStatus;
 
     /**
-     * `true` only when `initial_status` is `succeeded`: accounts, balances and recent transactions are
-     * readable.
+     * `true` only when `initial_status` is `succeeded`: accounts and recent transactions are readable,
+     * along with balances on routes that fetch balances automatically (on routes where balances are
+     * fetched only on explicit on-demand refresh, balances populate on the first refresh).
      */
     public readonly ?bool $initialComplete;
 
@@ -70,8 +71,9 @@ final class BankConnectionSync extends BaseModel
 
     /**
      * How many live syncs (`refresh_connection`) are left today within the bank's limit: the tightest
-     * budget's `remaining`. `null` where the bank sets no limit. Live syncs are included in the monthly
-     * price.
+     * budget's `remaining`. `null` where the bank sets no daily limit. Included in the monthly price in
+     * the UK and Europe; optional and billed per refreshed account where on-demand refreshes are priced
+     * separately (such as $0.15 per refreshed account in the United States).
      */
     public readonly ?int $liveSyncsLeftToday;
 

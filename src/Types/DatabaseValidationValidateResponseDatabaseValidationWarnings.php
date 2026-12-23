@@ -21,7 +21,9 @@ final class DatabaseValidationValidateResponseDatabaseValidationWarnings extends
     public readonly ?string $risk;
 
     /**
-     * Extra context for the warning, when available.
+     * Extra context for the warning, when available. On `COULD_NOT_PERFORM_DATABASE_VALIDATION`,
+     * `services` lists each check that ran without a usable answer, once, and `reason`, when present, is
+     * the warning's `long_description`.
      *
      * @var array<string, mixed>|null
      */

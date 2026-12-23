@@ -11,7 +11,11 @@ use Didit\Core\Hydrate;
 
 /**
  * Why the run failed as a whole. `null` when it did not. Errors of single accounts and resources are
- * in `results`.
+ * in `results`. For paid on-demand refreshes (`trigger: "requested"`), asynchronous pre-provider
+ * admission failures after queueing report `refresh_insufficient_balance`, `refresh_rate_missing`, or
+ * `refresh_billing_channel_unsupported` (distinct from synchronous `402 insufficient_credits`, `403
+ * contract_rate_missing`, and `403 refresh_billing_channel_unsupported` refusals) and never pause the
+ * active connection.
  */
 final class BankSyncRunError extends BaseModel
 {

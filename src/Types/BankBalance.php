@@ -34,10 +34,18 @@ final class BankBalance extends BaseModel
     /** ISO 4217 currency code. */
     public readonly ?string $currency;
 
-    /** The `reference_date` field. */
+    /**
+     * Bank-reported balance reference date (YYYY-MM-DD), where the bank supplies one. For when Didit last
+     * fetched balances, read the top-level `last_synced_at` field on the balances response.
+     */
     public readonly ?string $referenceDate;
 
-    /** The `last_change_at` field. */
+    /**
+     * Bank-reported timestamp of the last change to this balance, where the bank supplies one (nullable,
+     * and distinct from the top-level `last_synced_at` fetch timestamp). In the United States, automatic
+     * scheduled syncs update transactions only and leave the previous balance snapshot unchanged until you
+     * call an optional paid on-demand refresh (when `balances` is in `scopes_granted`).
+     */
     public readonly ?\DateTimeImmutable $lastChangeAt;
 
     /** Whether an overdraft limit is included, where the bank says. */
