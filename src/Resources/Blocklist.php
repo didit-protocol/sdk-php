@@ -56,9 +56,7 @@ final class Blocklist extends BaseResource
      * session of the application. For each selected type, Didit takes the session's most recent record,
      * flags it as blocklisted and adds an entry linked to the session to the matching system blocklist
      * (`added_by: "api"`), so new sessions with a matching face, document number, phone number or email
-     * address are declined. Every selected item is checked first, so if one is missing nothing is
-     * blocklisted; repeating the call for an item already listed keeps its single entry and refreshes
-     * `blocklisted_at`.
+     * address are declined. A face is banned through the face template the session stored.
      *
      * `POST /v3/blocklist/add/`
      *
