@@ -27,9 +27,6 @@ final class IdVerificationVerifyResponseIdVerificationBarcodes extends BaseModel
     /** Decoded payload. */
     public readonly ?string $data;
 
-    /** Raw (undecoded) payload, when different. */
-    public readonly ?string $dataRaw;
-
     /** `front` or `back`. */
     public readonly ?string $side;
 
@@ -42,7 +39,6 @@ final class IdVerificationVerifyResponseIdVerificationBarcodes extends BaseModel
         $this->type = Hydrate::string($data['type'] ?? null);
         $this->position = Hydrate::assoc($data['position'] ?? null);
         $this->data = Hydrate::string($data['data'] ?? null);
-        $this->dataRaw = Hydrate::string($data['data_raw'] ?? null);
         $this->side = Hydrate::string($data['side'] ?? null);
     }
 }
