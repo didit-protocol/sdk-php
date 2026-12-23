@@ -110,7 +110,10 @@ final class SessionDecisionBiometricConsent extends BaseModel
     /**
      * Jurisdictions whose biometric law covers the person: US states as USPS codes (for example `IL`), and
      * `CA-QC` for Quebec. `US` when the evidence places the person in the US but no state is known. Empty
-     * when none applies.
+     * when none applies. More than one can be listed, and the shortest limit among them applies. Each of
+     * these counts: `user_state`; the US address in `expected_details`, when no `user_state` is sent or
+     * `biometric_consent` is sent; the person's IP; and the state that issued the ID document. The IP, the
+     * ID document and an address on its own count only when the workflow captures a face.
      *
      * @var list<string>|null
      */
