@@ -76,10 +76,9 @@ final class TravelRuleTransferDetail extends BaseModel
     public readonly ?array $beneficiaryData;
 
     /**
-     * The name comparison that decided the transfer, or null until one ran. While the parties are masked,
-     * and on the other customer's copy of an INTERNAL exchange, `transfer_name`, `compared_name`,
-     * `matched_names` and `mismatched_names` are hidden. `score` and `matched` can disagree: `matched`
-     * follows the strictness, `score` is the similarity of the two full names.
+     * `matched` tells you whether the names matched. When another organization supplies the name for
+     * comparison, you receive only `matched`. Comparisons against your own records can include `score` and
+     * other details. `name_match` is null until a comparison runs.
      */
     public readonly ?TravelRuleNameMatch $nameMatch;
 

@@ -10,19 +10,21 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * The name comparison that decided the transfer, or null until one ran. While the parties are masked,
- * and on the other customer's copy of an INTERNAL exchange, `transfer_name`, `compared_name`,
- * `matched_names` and `mismatched_names` are hidden. `score` and `matched` can disagree: `matched`
- * follows the strictness, `score` is the similarity of the two full names.
+ * `matched` tells you whether the names matched. When another organization supplies the name for
+ * comparison, you receive only `matched`. Comparisons against your own records can include `score` and
+ * other details. `name_match` is null until a comparison runs.
  */
 final class TravelRuleNameMatch extends BaseModel
 {
-    /** Similarity of the two full names, 0 to 100. 0 when either name is blank. */
+    /**
+     * Similarity of the two full names on a scale from 0 to 100. An omitted `score` means no score was
+     * shared.
+     */
     public readonly ?int $score;
 
     /**
-     * Whether the names satisfy `strictness`. The transfer's outcome follows `data_match`, which compares
-     * every field, so a transfer can be COUNTERPARTY_MISMATCHED_DATA while this is true.
+     * Whether the names matched under the configured rule. Use this value even when `score` is absent. A
+     * transfer can still be `COUNTERPARTY_MISMATCHED_DATA` if another field differs.
      */
     public readonly ?bool $matched;
 
@@ -38,8 +40,8 @@ final class TravelRuleNameMatch extends BaseModel
     public readonly ?string $strictness;
 
     /**
-     * wallet_holder: the holder recorded for the wallet. counterparty_vasp: the name the counterparty
-     * answered on the email response page, or the Didit Test VASP's answer in sandbox.
+     * `wallet_holder` identifies a comparison with the holder in your records. `counterparty_vasp` can
+     * appear in sandbox for an answer from the Didit Test VASP.
      *
      * Known values: {@see TravelRuleNameMatchComparedWith}.
      */

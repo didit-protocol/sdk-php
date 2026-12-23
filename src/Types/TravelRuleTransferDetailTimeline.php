@@ -23,7 +23,10 @@ final class TravelRuleTransferDetailTimeline extends BaseModel
     /** The `detail` field. */
     public readonly ?string $detail;
 
-    /** The name comparison this entry decided, next to `detail`. Absent on entries that compared no name. */
+    /**
+     * The name comparison for this timeline entry. When another organization supplies the name for
+     * comparison, only `matched` is returned. Absent on entries where no names were compared.
+     */
     public readonly ?TravelRuleNameMatch $nameMatch;
 
     /**

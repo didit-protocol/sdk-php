@@ -7,8 +7,8 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * wallet_holder: the holder recorded for the wallet. counterparty_vasp: the name the counterparty
- * answered on the email response page, or the Didit Test VASP's answer in sandbox.
+ * `wallet_holder` identifies a comparison with the holder in your records. `counterparty_vasp` can
+ * appear in sandbox for an answer from the Didit Test VASP.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

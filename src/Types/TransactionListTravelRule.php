@@ -47,8 +47,9 @@ final class TransactionListTravelRule extends BaseModel
     public readonly ?array $beneficiaryData;
 
     /**
-     * The name comparison that decided the transfer (score and strictness). Null until one ran. The
-     * compared names are masked together with the parties.
+     * `matched` tells you whether the names matched. When another organization supplies the name for
+     * comparison, you receive only `matched`. Comparisons against your own records can include `score` and
+     * other details. `name_match` is null until a comparison runs.
      *
      * @var array<string, mixed>|null
      */
