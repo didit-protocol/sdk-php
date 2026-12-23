@@ -10,7 +10,7 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * When the live biometric data of this session is deleted.
+ * When the live biometric data of this session is scheduled to be deleted.
  */
 final class BiometricRetention extends BaseModel
 {
@@ -23,8 +23,8 @@ final class BiometricRetention extends BaseModel
     public readonly ?array $jurisdictions;
 
     /**
-     * The date the live biometric data (face images and templates) of this session is deleted, from your
-     * application's retention setting and, where one applies, the legal limit for the person's
+     * The scheduled deletion date of the live biometric data (face images and templates) of this session,
+     * from your application's retention setting and, where one applies, the legal limit for the person's
      * jurisdiction. `null` when no date applies yet.
      */
     public readonly ?\DateTimeImmutable $deletesAt;
