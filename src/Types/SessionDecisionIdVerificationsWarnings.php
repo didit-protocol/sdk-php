@@ -33,7 +33,13 @@ final class SessionDecisionIdVerificationsWarnings extends BaseModel
     public readonly ?string $risk;
 
     /**
-     * Additional contextual data about the warning.
+     * Additional contextual data about the warning. For a risk the capture's integrity reports raise
+     * (`FRAME_INJECTION_SUSPECTED`, `INJECTION_ATTACK_DETECTED`, `VIRTUAL_CAMERA_DETECTED`,
+     * `EXTERNAL_CAPTURE_DEVICE_DETECTED`, `SCREEN_CAPTURE_DURING_CAPTURE`, and
+     * `DEVICE_ROOTED_OR_JAILBROKEN` or `DEVICE_APP_TAMPERED` when the app attestation of a capture's
+     * report failed) it holds what those reports showed: `source` (`capture_integrity`), `reasons`,
+     * `captures`, `platforms` and `records`, at the top of the object or, when another signal raised the
+     * warning, under `capture_integrity`.
      *
      * @var array<string, mixed>|null
      */
