@@ -7,7 +7,8 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * Required document group this upload answers.
+ * Required document group this upload answers. For Australian companies (AU) only, set
+ * document_group=COMPANY_DETAILS while that group is pending to file a REGISTRY_EXCERPT there.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
