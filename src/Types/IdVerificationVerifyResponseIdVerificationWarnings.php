@@ -32,11 +32,12 @@ final class IdVerificationVerifyResponseIdVerificationWarnings extends BaseModel
     public readonly ?string $feature;
 
     /**
-     * Extra context for some risks (e.g. `POSSIBLE_DUPLICATED_USER` includes `duplicated_session_id`);
-     * `null` for most. `DOCUMENT_SIDES_MISMATCH` carries `{"front_back_holder_names_differ": true}` when
-     * the names printed on the two sides share no word; that evidence never contains either name.
-     * `DATA_INCONSISTENT` carries `mismatched_fields` (the field names) and what each side printed under
-     * `front` and `back`.
+     * Extra context for some risks; `null` for most. `DOCUMENT_SIDES_MISMATCH` carries
+     * `{"front_back_holder_names_differ": true}` when the names printed on the two sides share no word;
+     * that evidence never contains either name. `DATA_INCONSISTENT` carries `mismatched_fields` (the field
+     * names) and what each side printed under `front` and `back`. `POSSIBLE_DUPLICATED_USER` carries
+     * `{duplicated_session_id, duplicated_session_number, api_service}`, the one duplicate session named:
+     * a session that was `Approved` when the check ran if there is one, otherwise the most recent.
      *
      * @var array<string, mixed>|null
      */

@@ -234,7 +234,11 @@ final class SessionDecisionIdVerifications extends BaseModel
     public readonly ?array $warnings;
 
     /**
-     * Matching documents found during duplicate/blocklist detection (up to 5 matches).
+     * Matching documents found during duplicate/blocklist detection (up to 5 matches). Blocklisted
+     * documents come first, then documents from `Approved` sessions, then the most recent ones. When more
+     * than 5 documents match, the ones at the end of that order are left out. The order and each `status`
+     * are those of the moment the check ran. Reports saved before this change (December 2026) list
+     * blocklisted documents first and then the most recent ones, whatever their status.
      *
      * @var list<SessionDecisionIdVerificationsMatches>|null
      */
