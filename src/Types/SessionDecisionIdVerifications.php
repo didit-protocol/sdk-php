@@ -198,8 +198,9 @@ final class SessionDecisionIdVerifications extends BaseModel
 
     /**
      * Face match score between the portrait extracted from the front document image and the front camera
-     * image. `null` when the comparison did not run; when the client reported no front-camera frame and
-     * neither side has a score, the ID verification warnings carry `SELFIE_MATCH_NOT_COMPUTED`.
+     * image. `null` when the comparison did not run. When neither side has a score because the client
+     * reported no front-camera image, the biometric consent was missing or the comparison did not
+     * complete, the ID verification warnings carry `SELFIE_MATCH_NOT_COMPUTED`.
      */
     public readonly ?float $frontImageCameraFrontFaceMatchScore;
 
@@ -213,8 +214,9 @@ final class SessionDecisionIdVerifications extends BaseModel
      * Previous sessions or face blocklist entries whose face matched the selfie the front camera took
      * during document capture (Silent Capture Face Search). Same entry format as
      * `liveness_checks[].matches`. `null` for sessions created before this field existed or when the
-     * search did not run; an empty array when it ran and found nothing. `match_image_url` is a presigned
-     * URL that expires.
+     * search did not run; an empty array when it ran and found nothing. When an enabled search could not
+     * run, the ID verification warnings carry `DOCUMENT_SELFIE_FACE_SEARCH_UNAVAILABLE`. `match_image_url`
+     * is a presigned URL that expires.
      *
      * @var list<SessionDecisionIdVerificationsDocumentSelfieFaceMatches>|null
      */
