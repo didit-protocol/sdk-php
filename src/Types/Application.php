@@ -10,7 +10,8 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * Full application record. `uuid`, `client_id`, and `api_key` never change after creation.
+ * Full application record. `uuid`, `client_id`, and the application's own `api_key` never change after
+ * creation. A connected app reads a short-lived key in `api_key` instead (see `api_key`).
  * `data_location` doesn't either, except once on the live application created with your organization,
  * before it is used (see the update request).
  */
