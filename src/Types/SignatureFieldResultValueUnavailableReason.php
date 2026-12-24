@@ -7,14 +7,21 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * `source_empty` when a pre-filled field had no value in the session and
- * `signature_field_data_missing_action` let the signer sign anyway.
+ * Why a field filled by Didit has no value: `not_verified` (the identity or contact was not verified),
+ * `not_applicable` (a company field on a person's own signature), `not_provided` (the source has no
+ * value) or `set_at_confirmation` (a signing date before the signer confirms). Otherwise `null`.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
 final class SignatureFieldResultValueUnavailableReason
 {
-    public const SOURCE_EMPTY = 'source_empty';
+    public const NOT_VERIFIED = 'not_verified';
+
+    public const NOT_APPLICABLE = 'not_applicable';
+
+    public const NOT_PROVIDED = 'not_provided';
+
+    public const SET_AT_CONFIRMATION = 'set_at_confirmation';
 
     private function __construct()
     {

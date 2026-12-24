@@ -7,9 +7,7 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * Where the value came from: `signer` (typed, ticked or applied by the signer), `identity` (the
- * verified ID), `contact` (the verified email or phone), `company` (the verified company), `session`
- * (`vendor_data`), `metadata`, `api` (`sign.field_values`) or `signing_time` (the date signed).
+ * Never returned.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

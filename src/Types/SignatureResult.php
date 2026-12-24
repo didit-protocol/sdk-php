@@ -85,8 +85,9 @@ final class SignatureResult extends BaseModel
     public readonly ?array $documents;
 
     /**
-     * The signature and initials the signer adopted for signature and initials fields. `null` until the
-     * signer adopts one.
+     * Never returned. Read each signature or initials in `documents[].fields[].value`.
+     *
+     * @deprecated
      */
     public readonly ?SignatureResultAdoptedSignature $adoptedSignature;
 

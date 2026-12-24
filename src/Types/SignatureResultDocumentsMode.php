@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * `fields` for a document with fields, `read_and_agree` for a document without.
+ * Never returned. `fields` is empty for a document without fields.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
