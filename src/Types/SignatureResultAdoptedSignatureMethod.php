@@ -7,7 +7,7 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * `typed`: the verified name in a handwriting style. `drawn`: drawn with a finger or a mouse.
+ * `typed` or `drawn`.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

@@ -91,9 +91,11 @@ final class SignatureResultDocuments extends BaseModel
     public readonly ?string $signedFile;
 
     /**
-     * `fields` for a document with fields, `read_and_agree` for a document without.
+     * Never returned. `fields` is empty for a document without fields.
      *
      * Known values: {@see SignatureResultDocumentsMode}.
+     *
+     * @deprecated
      */
     public readonly ?string $mode;
 

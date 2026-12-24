@@ -10,13 +10,12 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * The signature and initials the signer adopted for signature and initials fields. `null` until the
- * signer adopts one.
+ * Never returned. Read each signature or initials in `documents[].fields[].value`.
  */
 final class SignatureResultAdoptedSignature extends BaseModel
 {
     /**
-     * `typed`: the verified name in a handwriting style. `drawn`: drawn with a finger or a mouse.
+     * `typed` or `drawn`.
      *
      * Known values: {@see SignatureResultAdoptedSignatureMethod}.
      */

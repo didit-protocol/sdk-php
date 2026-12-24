@@ -49,24 +49,27 @@ final class SignatureFieldResult extends BaseModel
     public readonly ?bool $required;
 
     /**
-     * A string for `text`, `email`, `full_name`, `date_signed` and `data`, a boolean for a `checkbox`, and
-     * `true` for an applied signature or initials. `null` when empty, a `YYYY-MM-DD` string for a `date`
-     * field.
+     * A string for `text`, `email`, `full_name`, `date_signed` and `data`, a `YYYY-MM-DD` string for a
+     * `date` field, and a boolean for a `checkbox`. For an applied signature or initials, an object:
+     * `method` (`typed` or `drawn`), `typed_text` (the name the signer signs under, or its initials, with
+     * single spaces; `null` when drawn), `font` (the handwriting style of a typed one, or `null`),
+     * `image_sha256` and `device` (`phone`, `tablet` or `desktop`). A typed name is as long as the
+     * signer's name. At the Advanced and Qualified levels it is always the verified name.
      */
     public readonly mixed $value;
 
     /**
-     * The value as stamped on the page: dates in the field's `date_format`, `Yes` or `No` for a checkbox,
-     * `Signed` for a signature or initials.
+     * The value as text: dates in the field's `date_format`, `Checked` or `Not checked` for a checkbox,
+     * and the typed name or initials for a typed signature or initials. `null` for a drawn one.
      */
     public readonly ?string $displayValue;
 
     /**
-     * Where the value came from: `signer` (typed, ticked or applied by the signer), `identity` (the
-     * verified ID), `contact` (the verified email or phone), `company` (the verified company), `session`
-     * (`vendor_data`), `metadata`, `api` (`sign.field_values`) or `signing_time` (the date signed).
+     * Never returned.
      *
      * Known values: {@see SignatureFieldResultValueSource}.
+     *
+     * @deprecated
      */
     public readonly ?string $valueSource;
 
@@ -77,14 +80,22 @@ final class SignatureFieldResult extends BaseModel
     public readonly ?\DateTimeImmutable $filledAt;
 
     /**
-     * Signature and initials only: the path of the applied image. See [Download a signature
-     * image](/sessions-api/electronic-signature/download-field-image).
+     * Never returned. Use `image_file`.
+     *
+     * @deprecated
      */
     public readonly ?string $imageUrl;
 
     /**
-     * `source_empty` when a pre-filled field had no value in the session and
-     * `signature_field_data_missing_action` let the signer sign anyway.
+     * Signature and initials only: the path of the applied image. See [Download a signature
+     * image](/sessions-api/electronic-signature/download-field-image).
+     */
+    public readonly ?string $imageFile;
+
+    /**
+     * Why a field filled by Didit has no value: `not_verified` (the identity or contact was not verified),
+     * `not_applicable` (a company field on a person's own signature), `not_provided` (the source has no
+     * value) or `set_at_confirmation` (a signing date before the signer confirms). Otherwise `null`.
      *
      * Known values: {@see SignatureFieldResultValueUnavailableReason}.
      */
@@ -117,6 +128,7 @@ final class SignatureFieldResult extends BaseModel
         $this->valueSource = Hydrate::string($data['value_source'] ?? null);
         $this->filledAt = Hydrate::dateTime($data['filled_at'] ?? null);
         $this->imageUrl = Hydrate::string($data['image_url'] ?? null);
+        $this->imageFile = Hydrate::string($data['image_file'] ?? null);
         $this->valueUnavailableReason = Hydrate::string($data['value_unavailable_reason'] ?? null);
         $this->prefilledValue = Hydrate::string($data['prefilled_value'] ?? null);
     }
