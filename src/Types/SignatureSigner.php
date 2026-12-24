@@ -58,7 +58,8 @@ final class SignatureSigner extends BaseModel
 
     /**
      * The session link with `?signer={token}`. This signer's link only. Not returned to an API key without
-     * **Sessions** write access.
+     * **Sessions** write access, except a connected app's key with `can_create_sessions: true`, which
+     * receives it for each co-signer its request created.
      */
     public readonly ?string $signingUrl;
 
