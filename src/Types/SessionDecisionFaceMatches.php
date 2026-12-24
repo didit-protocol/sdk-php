@@ -49,7 +49,12 @@ final class SessionDecisionFaceMatches extends BaseModel
     public readonly ?string $targetImage;
 
     /**
-     * Face match verification warnings.
+     * Face match verification warnings. `FACE_MATCH_NOT_COMPUTED` with `additional_data` `{"reason":
+     * "new_document_not_compared"}` means a new document was submitted after this face match and the
+     * selfie was not compared with it. The report keeps its `status` and `score`, and only the session is
+     * affected: it resolves to `In Review` where it would have been `Approved`, and
+     * `face_match_not_computed_action` does not apply. A session that is `In Review` for another reason
+     * carries the warning too, and one that is `Declined` for another reason stays `Declined`.
      *
      * @var list<SessionDecisionFaceMatchesWarnings>|null
      */
