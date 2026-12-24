@@ -8,8 +8,9 @@ namespace Didit\Types;
 
 /**
  * `book`: the wallet is in your address book (`entry_id`). `didit`: exactly one other Didit
- * participant has proven ownership of it (`vasp_name`, `proof_state`). `ambiguous`: more than one
- * other participant has proven it, so nothing about them is returned. `none`: no match.
+ * participant has proven ownership of it (`proof_state`). `vasp_name` and `vasp_name_confirmed` come
+ * with it only when Didit can show that company's name. `ambiguous`: more than one other participant
+ * has proven it, so nothing about them is returned. `none`: no match.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

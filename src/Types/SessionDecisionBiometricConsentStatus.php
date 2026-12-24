@@ -8,11 +8,11 @@ namespace Didit\Types;
 
 /**
  * `not_required`; `pending` (required and not given: the person has not answered yet, or `reason` says
- * why it was not collected); `given`; `declined` (the person declined and the session ended as
- * `Declined`); `alternative_selected` (Quebec only: the person chose the verification that uses no
- * biometrics, `verification_mode` is `non_biometric_alternative`, and the session's face data was
- * deleted. The session goes to `In Review` for a person to decide; this value stays after they do, so
- * read the session's own `status` for the outcome).
+ * why it was not collected. A finished session can still say so: when a selfie was taken before the
+ * need was known and the person never answered, the session goes to `In Review` instead of
+ * `Approved`); `given`; `declined` (the person declined and the session ended as `Declined`);
+ * `alternative_selected` (Quebec only: the person chose the verification that uses no biometrics,
+ * `verification_mode` is `non_biometric_alternative`, and the session's face data was deleted.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

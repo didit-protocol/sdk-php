@@ -16,8 +16,9 @@ final class TravelRuleWalletLookup extends BaseModel
 {
     /**
      * `book`: the wallet is in your address book (`entry_id`). `didit`: exactly one other Didit
-     * participant has proven ownership of it (`vasp_name`, `proof_state`). `ambiguous`: more than one
-     * other participant has proven it, so nothing about them is returned. `none`: no match.
+     * participant has proven ownership of it (`proof_state`). `vasp_name` and `vasp_name_confirmed` come
+     * with it only when Didit can show that company's name. `ambiguous`: more than one other participant
+     * has proven it, so nothing about them is returned. `none`: no match.
      *
      * Known values: {@see TravelRuleWalletLookupMatch}.
      */
@@ -29,8 +30,17 @@ final class TravelRuleWalletLookup extends BaseModel
     /** Your address book entry. Only with `match: book`. */
     public readonly ?string $entryId;
 
-    /** Legal name of the participant that proved the wallet. Only with `match: didit`. */
+    /**
+     * Company name of the participant that proved the wallet. Only with `match: didit` when Didit can
+     * display a company name; omitted when the name is withheld.
+     */
     public readonly ?string $vaspName;
+
+    /**
+     * Whether Didit confirmed `vasp_name` (`true`) or the participant supplied it (`false`). Only present
+     * alongside `vasp_name`.
+     */
+    public readonly ?bool $vaspNameConfirmed;
 
     /**
      * Only with `match: didit`.
@@ -49,6 +59,7 @@ final class TravelRuleWalletLookup extends BaseModel
         $this->directoryChecked = Hydrate::bool($data['directory_checked'] ?? null);
         $this->entryId = Hydrate::string($data['entry_id'] ?? null);
         $this->vaspName = Hydrate::string($data['vasp_name'] ?? null);
+        $this->vaspNameConfirmed = Hydrate::bool($data['vasp_name_confirmed'] ?? null);
         $this->proofState = Hydrate::string($data['proof_state'] ?? null);
     }
 }
