@@ -26,19 +26,23 @@ final class SessionDecisionIdVerificationsWarnings extends BaseModel
 
     /**
      * Machine-readable risk code. In ID verification warnings, `SELFIE_MATCH_NOT_COMPUTED` means document
-     * selfie matching is enabled but the front-camera comparison never ran because the client reported no
-     * front-camera frame (`front_camera_image_unavailable`); it resolves to `In Review` by default or
-     * `Declined` when `document_selfie_portrait_match_not_computed_action` is `DECLINE`.
+     * selfie matching is enabled but the front-camera comparison never ran. Without an
+     * `additional_data.reason`, the client reported no front-camera image
+     * (`front_camera_image_unavailable`); it resolves to `In Review` by default or `Declined` when
+     * `document_selfie_portrait_match_not_computed_action` is `DECLINE`. With a reason, the biometric
+     * consent was missing or the comparison did not complete; it always resolves to `In Review`, and never
+     * changes a session declined for another reason.
      */
     public readonly ?string $risk;
 
     /**
-     * Additional contextual data about the warning. `DOCUMENT_SIDES_MISMATCH` carries
-     * `{"front_back_holder_names_differ": true}` when the names printed on the front and back share no
-     * word (the evidence never contains either name). `DATA_INCONSISTENT` carries `mismatched_fields` and
-     * the values each side printed under `front` and `back`; on a workflow whose Returned data excludes a
-     * field, the quoted values of that field are omitted from the warning, while `mismatched_fields` still
-     * lists the field names.
+     * Additional contextual data about the warning. `SELFIE_MATCH_NOT_COMPUTED` and
+     * `DOCUMENT_SELFIE_FACE_SEARCH_UNAVAILABLE` carry a `reason`: `biometric_consent_not_given` when the
+     * person was not asked for the biometric consent that applies to them, or did not give it, and
+     * `face_processing_failed` when the person agreed but the check did not complete.
+     * `SELFIE_MATCH_NOT_COMPUTED` has no `additional_data` when the client reported no front-camera image,
+     * and `DOCUMENT_SELFIE_FACE_SEARCH_UNAVAILABLE` carries `face_search_unavailable` when the search was
+     * unavailable.
      *
      * @var array<string, mixed>|null
      */
