@@ -127,10 +127,11 @@ final class TravelRuleSettingsDetail extends BaseModel
     public readonly ?bool $isDiscoverable;
 
     /**
-     * When true, an inbound TRP inquiry whose beneficiary wallet is a verified address-book entry with a
-     * matching name is approved automatically. When false, that inquiry waits in ON_HOLD for you to
-     * approve or deny it with the ownership endpoint. INTERNAL-rail and after-deposit transfers are not
-     * affected. Default true.
+     * Defaults to true. For inbound inquiries that use this setting, Didit can approve a request
+     * automatically after the wallet and beneficiary checks pass and a reply address is available. Set it
+     * to false to review matching requests in ON_HOLD on networks that can wait. VerifyVASP requires an
+     * immediate answer, so Didit declines requests that need manual approval. A verified match on the
+     * Didit network can still complete automatically.
      */
     public readonly ?bool $inboundAutoAccept;
 
@@ -198,8 +199,8 @@ final class TravelRuleSettingsDetail extends BaseModel
     public readonly ?string $nonResponsivePolicy;
 
     /**
-     * Read-only. Your VASP's own travel address - the encoded inbound TRP inquiry endpoint other VASPs use
-     * to reach you. Empty while `is_enabled` is false.
+     * Your VASP's read-only travel address. Empty while Travel Rule is off. Incoming TRP requests are
+     * unavailable.
      */
     public readonly ?string $travelAddress;
 
