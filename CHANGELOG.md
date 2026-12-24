@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.79.0](https://github.com/didit-protocol/sdk-php/compare/v2.78.0...v2.79.0) (2026-12-24)
+
+
+### API changes that can break typed code
+
+* **spec:** `sessions.import_shared()` (`POST /v3/session/import-shared/`): response `signatures[].documents[].fields[].value_unavailable_reason`: enum value `source_empty` removed ([8929388](https://github.com/didit-protocol/sdk-php/commit/892938869cc8f364c0af453c2d3d156e83c8f188))
+* **spec:** `sessions.retrieve_decision()` (`GET /v3/session/{sessionId}/decision/`): response `signatures[].documents[].fields[].value_unavailable_reason`: enum value `source_empty` removed ([8929388](https://github.com/didit-protocol/sdk-php/commit/892938869cc8f364c0af453c2d3d156e83c8f188))
+* **spec:** `sessions.signatures.resend()` (`POST /v3/session/{sessionId}/signatures/{nodeId}/signers/{signerId}/resend/`): response `signatures[].documents[].fields[].value_unavailable_reason`: enum value `source_empty` removed ([8929388](https://github.com/didit-protocol/sdk-php/commit/892938869cc8f364c0af453c2d3d156e83c8f188))
+* **spec:** `sessions.signatures.validate()` (`POST /v3/session/{sessionId}/signatures/{nodeId}/validate/`): response `signatures[].documents[].fields[].value_unavailable_reason`: enum value `source_empty` removed ([8929388](https://github.com/didit-protocol/sdk-php/commit/892938869cc8f364c0af453c2d3d156e83c8f188))
+* **spec:** `sessions.signatures.void()` (`POST /v3/session/{sessionId}/signatures/{nodeId}/void/`): response `signatures[].documents[].fields[].value_unavailable_reason`: enum value `source_empty` removed ([8929388](https://github.com/didit-protocol/sdk-php/commit/892938869cc8f364c0af453c2d3d156e83c8f188))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-24 ([8929388](https://github.com/didit-protocol/sdk-php/commit/892938869cc8f364c0af453c2d3d156e83c8f188))
+
 ## [2.78.0](https://github.com/didit-protocol/sdk-php/compare/v2.77.0...v2.78.0) (2026-12-23)
 
 
