@@ -20,6 +20,9 @@ final class SessionsCreateResponse extends BaseModel
      */
     public readonly ?string $sessionId;
 
+    /** True when Didit returned an eligible existing User Verification session. False for a new session. */
+    public readonly ?bool $reused;
+
     /**
      * Sequential, human-friendly number assigned to the session inside your application. Useful for
      * support and dashboards.
@@ -48,10 +51,8 @@ final class SessionsCreateResponse extends BaseModel
     public readonly ?string $vendorData;
 
     /**
-     * Arbitrary JSON payload you stored with the session at creation time. Echoed back verbatim, whatever
-     * JSON value you sent (object, string, number, array) is returned as-is, though a JSON object is
-     * recommended. Not shown to the end user. Always present in responses; `null` when not provided at
-     * creation time.
+     * Current session metadata, or `null` if unset. A retry preserves changes that workflow actions made
+     * to protected values, even when you resend their original values. Not shown to the end user.
      */
     public readonly mixed $metadata;
 
@@ -82,10 +83,10 @@ final class SessionsCreateResponse extends BaseModel
 
     /**
      * Final redirect URL the user is sent to after completing the flow. Didit appends
-     * `?verificationSessionId={session_id}&status={status}` to this URL. Falls back to the workflow's
-     * configured callback URL when not provided in the request; `null` when neither is set. When the
-     * application has allowed domains and this URL is a web URL outside them (for example a workflow
-     * default set before the list changed), the hosted flow does not redirect the user to it.
+     * `?verificationSessionId={session_id}&status={status}` to this URL. On creation, defaults to the
+     * workflow callback or `null`. Omitting it on reuse keeps the existing callback. When the application
+     * has allowed domains and this URL is a web URL outside them (for example a workflow default set
+     * before the list changed), the hosted flow does not redirect the user to it.
      */
     public readonly ?string $callback;
 
@@ -119,6 +120,7 @@ final class SessionsCreateResponse extends BaseModel
     {
         parent::__construct($data);
         $this->sessionId = Hydrate::string($data['session_id'] ?? null);
+        $this->reused = Hydrate::bool($data['reused'] ?? null);
         $this->sessionNumber = Hydrate::int($data['session_number'] ?? null);
         $this->sessionToken = Hydrate::string($data['session_token'] ?? null);
         $this->url = Hydrate::string($data['url'] ?? null);
