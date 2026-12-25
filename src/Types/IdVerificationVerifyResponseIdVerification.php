@@ -115,7 +115,10 @@ final class IdVerificationVerifyResponseIdVerification extends BaseModel
     /** Address exactly as printed on the document. */
     public readonly ?string $address;
 
-    /** Geocoded, normalized version of `address`. */
+    /**
+     * Geocoded, normalized version of `address`. In Latin script when the address was read in Latin script
+     * and a Latin-script name exists for the place.
+     */
     public readonly ?string $formattedAddress;
 
     /** The `place_of_birth` field. */
@@ -149,7 +152,9 @@ final class IdVerificationVerifyResponseIdVerification extends BaseModel
 
     /**
      * Structured, geocoded breakdown of `address`. `null` when the document carries no address or it could
-     * not be parsed.
+     * not be parsed. When the address was read in Latin script and a Latin-script name exists for the
+     * place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script;
+     * `postal_code`, `country`, coordinates and `raw_results` are unchanged.
      */
     public readonly ?IdVerificationVerifyResponseIdVerificationParsedAddress $parsedAddress;
 

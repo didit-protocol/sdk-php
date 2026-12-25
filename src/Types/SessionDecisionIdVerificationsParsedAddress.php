@@ -10,7 +10,9 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * Structured address details.
+ * Structured address details. When the address was read in Latin script and a Latin-script name exists
+ * for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin
+ * script; `postal_code`, `country`, coordinates and `raw_results` are unchanged.
  */
 final class SessionDecisionIdVerificationsParsedAddress extends BaseModel
 {

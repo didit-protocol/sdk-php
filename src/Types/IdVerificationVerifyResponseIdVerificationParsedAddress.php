@@ -11,7 +11,9 @@ use Didit\Core\Hydrate;
 
 /**
  * Structured, geocoded breakdown of `address`. `null` when the document carries no address or it could
- * not be parsed.
+ * not be parsed. When the address was read in Latin script and a Latin-script name exists for the
+ * place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin script;
+ * `postal_code`, `country`, coordinates and `raw_results` are unchanged.
  */
 final class IdVerificationVerifyResponseIdVerificationParsedAddress extends BaseModel
 {
@@ -36,7 +38,10 @@ final class IdVerificationVerifyResponseIdVerificationParsedAddress extends Base
     /** The `address_type` field. */
     public readonly ?string $addressType;
 
-    /** Canonical geocoded address string. */
+    /**
+     * Canonical geocoded address string. In Latin script when the address was read in Latin script and a
+     * Latin-script name exists for the place.
+     */
     public readonly ?string $formattedAddress;
 
     /**
