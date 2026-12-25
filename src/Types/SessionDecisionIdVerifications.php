@@ -158,7 +158,10 @@ final class SessionDecisionIdVerifications extends BaseModel
     /** Raw address from document. */
     public readonly ?string $address;
 
-    /** Formatted full address. */
+    /**
+     * Formatted full address. In Latin script when the address was read in Latin script and a Latin-script
+     * name exists for the place.
+     */
     public readonly ?string $formattedAddress;
 
     /** Place of birth from document. */
@@ -186,7 +189,11 @@ final class SessionDecisionIdVerifications extends BaseModel
      */
     public readonly ?SessionDecisionIdVerificationsMrz $mrz;
 
-    /** Structured address details. */
+    /**
+     * Structured address details. When the address was read in Latin script and a Latin-script name exists
+     * for the place, `street_1`, `street_2`, `city`, `region` and `formatted_address` come in Latin
+     * script; `postal_code`, `country`, coordinates and `raw_results` are unchanged.
+     */
     public readonly ?SessionDecisionIdVerificationsParsedAddress $parsedAddress;
 
     /**

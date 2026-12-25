@@ -74,25 +74,39 @@ final class ProofOfAddressVerifyResponsePoa extends BaseModel
     /** Address exactly as printed on the document. `null` auto-declines with `MISSING_ADDRESS_INFORMATION`. */
     public readonly ?string $poaAddress;
 
-    /** Geocoded, normalized version of `poa_address`. */
+    /**
+     * Geocoded, normalized version of `poa_address`. In Latin script when the address was read in Latin
+     * script and a Latin-script name exists for the place.
+     */
     public readonly ?string $poaFormattedAddress;
 
-    /** Structured, geocoded breakdown of the document address. `null` when the address could not be parsed. */
+    /**
+     * Structured, geocoded breakdown of the document address. `null` when the address could not be parsed.
+     * When the address was read in Latin script and a Latin-script name exists for the place, `street_1`,
+     * `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`,
+     * coordinates and `raw_results` are unchanged. `formatted_address` and `raw_results` are returned only
+     * when `save_api_request` is `true`.
+     */
     public readonly ?ProofOfAddressVerifyResponsePoaPoaParsedAddress $poaParsedAddress;
 
     /** Echo of the `expected_address` you sent, or `null`. */
     public readonly ?string $expectedDetailsAddress;
 
-    /** Geocoded, normalized version of `expected_address`; `null` when not provided or not geocodable. */
+    /**
+     * Geocoded, normalized version of `expected_address`; `null` when not provided or not geocodable. In
+     * Latin script when the expected address is in Latin script and a Latin-script name exists for the
+     * place.
+     */
     public readonly ?string $expectedDetailsFormattedAddress;
 
     /**
      * Full geocoding result for `expected_address` (street/city/region/country/postal code plus raw
-     * geocoder output and an `is_verified` flag). `null` when `expected_address` was not provided.
-     *
-     * @var array<string, mixed>|null
+     * geocoder output and an `is_verified` flag). `null` when `expected_address` was not provided. When
+     * the expected address is in Latin script and a Latin-script name exists for the place, `street_1`,
+     * `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`,
+     * coordinates and `raw_results` are unchanged.
      */
-    public readonly ?array $expectedDetailsParsedAddress;
+    public readonly ?ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddress $expectedDetailsParsedAddress;
 
     /**
      * Primary holder name extracted from the document; compared against
@@ -142,7 +156,7 @@ final class ProofOfAddressVerifyResponsePoa extends BaseModel
         $this->poaParsedAddress = Hydrate::model($data['poa_parsed_address'] ?? null, ProofOfAddressVerifyResponsePoaPoaParsedAddress::class);
         $this->expectedDetailsAddress = Hydrate::string($data['expected_details_address'] ?? null);
         $this->expectedDetailsFormattedAddress = Hydrate::string($data['expected_details_formatted_address'] ?? null);
-        $this->expectedDetailsParsedAddress = Hydrate::assoc($data['expected_details_parsed_address'] ?? null);
+        $this->expectedDetailsParsedAddress = Hydrate::model($data['expected_details_parsed_address'] ?? null, ProofOfAddressVerifyResponsePoaExpectedDetailsParsedAddress::class);
         $this->nameOnDocument = Hydrate::string($data['name_on_document'] ?? null);
         $this->extraFields = Hydrate::model($data['extra_fields'] ?? null, ProofOfAddressVerifyResponsePoaExtraFields::class);
         $this->warnings = Hydrate::list($data['warnings'] ?? null, static fn (mixed $v) => Hydrate::model($v, ProofOfAddressVerifyResponsePoaWarnings::class));

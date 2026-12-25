@@ -10,7 +10,10 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * SessionDecisionPoaVerificationsPoaParsedAddress.
+ * Structured, geocoded breakdown of the proof of address document address. When the address was read
+ * in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`,
+ * `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and
+ * `raw_results` are unchanged.
  */
 final class SessionDecisionPoaVerificationsPoaParsedAddress extends BaseModel
 {
@@ -38,6 +41,12 @@ final class SessionDecisionPoaVerificationsPoaParsedAddress extends BaseModel
     /** The `document_location` field. */
     public readonly ?SessionDecisionPoaVerificationsPoaParsedAddressDocumentLocation $documentLocation;
 
+    /** Canonical geocoded address string. */
+    public readonly ?string $formattedAddress;
+
+    /** Raw geocoder result for the address, including coordinates. */
+    public readonly ?SessionDecisionPoaVerificationsPoaParsedAddressRawResults $rawResults;
+
     /**
      * @param array<string, mixed> $data the decoded JSON object
      */
@@ -52,5 +61,7 @@ final class SessionDecisionPoaVerificationsPoaParsedAddress extends BaseModel
         $this->country = Hydrate::string($data['country'] ?? null);
         $this->postalCode = Hydrate::string($data['postal_code'] ?? null);
         $this->documentLocation = Hydrate::model($data['document_location'] ?? null, SessionDecisionPoaVerificationsPoaParsedAddressDocumentLocation::class);
+        $this->formattedAddress = Hydrate::string($data['formatted_address'] ?? null);
+        $this->rawResults = Hydrate::model($data['raw_results'] ?? null, SessionDecisionPoaVerificationsPoaParsedAddressRawResults::class);
     }
 }

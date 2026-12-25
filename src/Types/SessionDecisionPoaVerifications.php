@@ -75,10 +75,18 @@ final class SessionDecisionPoaVerifications extends BaseModel
     /** Raw address from the proof of address document. */
     public readonly ?string $poaAddress;
 
-    /** Formatted address from the proof of address document. */
+    /**
+     * Formatted address from the proof of address document. In Latin script when the address was read in
+     * Latin script and a Latin-script name exists for the place.
+     */
     public readonly ?string $poaFormattedAddress;
 
-    /** The `poa_parsed_address` field. */
+    /**
+     * Structured, geocoded breakdown of the proof of address document address. When the address was read
+     * in Latin script and a Latin-script name exists for the place, `street_1`, `street_2`, `city`,
+     * `region` and `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and
+     * `raw_results` are unchanged.
+     */
     public readonly ?SessionDecisionPoaVerificationsPoaParsedAddress $poaParsedAddress;
 
     /**
@@ -102,15 +110,19 @@ final class SessionDecisionPoaVerifications extends BaseModel
     /** Expected raw address for verification. */
     public readonly ?string $expectedDetailsAddress;
 
-    /** Expected formatted address for verification. */
+    /**
+     * Expected formatted address for verification. In Latin script when the expected address is in Latin
+     * script and a Latin-script name exists for the place.
+     */
     public readonly ?string $expectedDetailsFormattedAddress;
 
     /**
-     * Expected parsed address details for verification.
-     *
-     * @var array<string, mixed>|null
+     * Expected parsed address details for verification. When the expected address is in Latin script and a
+     * Latin-script name exists for the place, `street_1`, `street_2`, `city`, `region` and
+     * `formatted_address` come in Latin script; `postal_code`, `country`, coordinates and `raw_results`
+     * are unchanged.
      */
-    public readonly ?array $expectedDetailsParsedAddress;
+    public readonly ?SessionDecisionPoaVerificationsExpectedDetailsParsedAddress $expectedDetailsParsedAddress;
 
     /** Additional banking and contact details extracted from the document. */
     public readonly ?SessionDecisionPoaVerificationsExtraFields $extraFields;
@@ -166,7 +178,7 @@ final class SessionDecisionPoaVerifications extends BaseModel
         $this->nameMatchScoreIdVerification = Hydrate::float($data['name_match_score_id_verification'] ?? null);
         $this->expectedDetailsAddress = Hydrate::string($data['expected_details_address'] ?? null);
         $this->expectedDetailsFormattedAddress = Hydrate::string($data['expected_details_formatted_address'] ?? null);
-        $this->expectedDetailsParsedAddress = Hydrate::assoc($data['expected_details_parsed_address'] ?? null);
+        $this->expectedDetailsParsedAddress = Hydrate::model($data['expected_details_parsed_address'] ?? null, SessionDecisionPoaVerificationsExpectedDetailsParsedAddress::class);
         $this->extraFields = Hydrate::model($data['extra_fields'] ?? null, SessionDecisionPoaVerificationsExtraFields::class);
         $this->extraFiles = Hydrate::list($data['extra_files'] ?? null, Hydrate::string(...));
         $this->warnings = Hydrate::list($data['warnings'] ?? null, static fn (mixed $v) => Hydrate::model($v, SessionDecisionPoaVerificationsWarnings::class));

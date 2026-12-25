@@ -11,6 +11,10 @@ use Didit\Core\Hydrate;
 
 /**
  * Structured, geocoded breakdown of the document address. `null` when the address could not be parsed.
+ * When the address was read in Latin script and a Latin-script name exists for the place, `street_1`,
+ * `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`,
+ * coordinates and `raw_results` are unchanged. `formatted_address` and `raw_results` are returned only
+ * when `save_api_request` is `true`.
  */
 final class ProofOfAddressVerifyResponsePoaPoaParsedAddress extends BaseModel
 {
@@ -35,6 +39,15 @@ final class ProofOfAddressVerifyResponsePoaPoaParsedAddress extends BaseModel
     /** Geocoded coordinates of the document address. */
     public readonly ?ProofOfAddressVerifyResponsePoaPoaParsedAddressDocumentLocation $documentLocation;
 
+    /** Canonical geocoded address string. Returned only when `save_api_request` is `true`. */
+    public readonly ?string $formattedAddress;
+
+    /**
+     * Raw geocoder result for the address, including coordinates. Returned only when `save_api_request` is
+     * `true`.
+     */
+    public readonly ?ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResults $rawResults;
+
     /**
      * @param array<string, mixed> $data the decoded JSON object
      */
@@ -48,5 +61,7 @@ final class ProofOfAddressVerifyResponsePoaPoaParsedAddress extends BaseModel
         $this->country = Hydrate::string($data['country'] ?? null);
         $this->postalCode = Hydrate::string($data['postal_code'] ?? null);
         $this->documentLocation = Hydrate::model($data['document_location'] ?? null, ProofOfAddressVerifyResponsePoaPoaParsedAddressDocumentLocation::class);
+        $this->formattedAddress = Hydrate::string($data['formatted_address'] ?? null);
+        $this->rawResults = Hydrate::model($data['raw_results'] ?? null, ProofOfAddressVerifyResponsePoaPoaParsedAddressRawResults::class);
     }
 }
