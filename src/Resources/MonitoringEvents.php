@@ -63,7 +63,8 @@ final class MonitoringEvents extends BaseResource
      * responsible gambling or custom) from your backend. The event is validated against its category
      * contract, stored, IP-enriched once per unique public address, and evaluated by your real-time event
      * rules before the response returns; cross-subject and long-window rules run asynchronously
-     * (`correlation_pending: true`), and in a sandbox application no rules run.
+     * (`correlation_pending: true`), and in a sandbox application no rules run. Sandbox events use stored
+     * IP data without fetching or refreshing it.
      *
      * `POST /v3/events/`
      *
