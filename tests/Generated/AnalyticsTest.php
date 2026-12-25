@@ -30,6 +30,7 @@ final class AnalyticsTest extends GeneratedTestCase
             'tag' => 'tag-value',
             'transaction_type' => 'transaction_type-value',
             'action_type' => 'action_type-value',
+            'currency_type' => 'currency_type-value',
         ]);
 
         $request = $this->lastRequest();
@@ -47,6 +48,7 @@ final class AnalyticsTest extends GeneratedTestCase
             'tag' => 'tag-value',
             'transaction_type' => 'transaction_type-value',
             'action_type' => 'action_type-value',
+            'currency_type' => 'currency_type-value',
         ], $this->queryParams($request));
         self::assertSame(self::API_KEY, $request->getHeaderLine('x-api-key'));
         self::assertSame('', (string) $request->getBody());
