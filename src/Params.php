@@ -82,6 +82,7 @@ namespace Didit;
  *     tag?: string,
  *     transaction_type?: string,
  *     action_type?: string,
+ *     currency_type?: string,
  * }
  * @phpstan-type AnalyticsRetrieveTodayParams array{
  *     tz?: string,

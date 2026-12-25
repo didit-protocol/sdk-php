@@ -44,7 +44,7 @@ final class Analytics extends BaseResource
             method: 'GET',
             path: '/v3/organization/{organization_id}/application/{application_id}/analytics/',
             applicationScope: true,
-            query: ['start_date' => 'start_date', 'end_date' => 'end_date', 'scope' => 'scope', 'widget_keys' => 'widget_keys', 'workflow_ids' => 'workflow_ids', 'versions' => 'versions', 'branch_path_ids' => 'branch_path_ids', 'tag' => 'tag', 'transaction_type' => 'transaction_type', 'action_type' => 'action_type'],
+            query: ['start_date' => 'start_date', 'end_date' => 'end_date', 'scope' => 'scope', 'widget_keys' => 'widget_keys', 'workflow_ids' => 'workflow_ids', 'versions' => 'versions', 'branch_path_ids' => 'branch_path_ids', 'tag' => 'tag', 'transaction_type' => 'transaction_type', 'action_type' => 'action_type', 'currency_type' => 'currency_type'],
         ), [], $params, $options);
 
         return Types\AnalyticsRetrieveResponse::fromResponse($response);
