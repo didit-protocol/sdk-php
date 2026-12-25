@@ -34,6 +34,7 @@ use Didit\Webhooks\Events\TravelRuleStatusUpdatedEvent;
 use Didit\Webhooks\Events\UnknownEvent;
 use Didit\Webhooks\Events\UserDataUpdatedEvent;
 use Didit\Webhooks\Events\UserStatusUpdatedEvent;
+use Didit\Webhooks\Events\WalletAlertTriggeredEvent;
 use Didit\Webhooks\Events\WorkflowComplianceChangedEvent;
 use Didit\Webhooks\EventType;
 use Didit\Webhooks\Webhook;
@@ -66,6 +67,7 @@ final class EventTest extends TestCase
             'transaction.created' => [EventType::TRANSACTION_CREATED, TransactionCreatedEvent::class],
             'transaction.status.updated' => [EventType::TRANSACTION_STATUS_UPDATED, TransactionStatusUpdatedEvent::class],
             'travel_rule.status.updated' => [EventType::TRAVEL_RULE_STATUS_UPDATED, TravelRuleStatusUpdatedEvent::class],
+            'wallet.alert.triggered' => [EventType::WALLET_ALERT_TRIGGERED, WalletAlertTriggeredEvent::class],
             'workflow.compliance_changed' => [EventType::WORKFLOW_COMPLIANCE_CHANGED, WorkflowComplianceChangedEvent::class],
             'kyb.registry_search.resolved' => [EventType::KYB_REGISTRY_SEARCH_RESOLVED, KybRegistrySearchResolvedEvent::class],
             'bank.link.completed' => [EventType::BANK_LINK_COMPLETED, BankLinkCompletedEvent::class],
