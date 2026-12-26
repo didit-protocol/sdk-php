@@ -132,8 +132,10 @@ final class Requester
     {
         $response = $this->request($operation, $pathParams, $params, $requestOptions);
         $options = $this->options->merge($requestOptions);
+        $basePath = parse_url($this->baseUrl($operation, $options), \PHP_URL_PATH);
+        $currentPath = (\is_string($basePath) ? rtrim($basePath, '/') : '') . $response->path;
 
-        return Page::fromResponse($response, $item, $this->nextPageFetcher($operation, $options, $item));
+        return Page::fromResponse($response, $item, $this->nextPageFetcher($operation, $options, $item, $currentPath));
     }
 
     /**
@@ -143,13 +145,13 @@ final class Requester
      *
      * @return \Closure(string): Page<T>
      */
-    private function nextPageFetcher(Operation $operation, ClientOptions $options, callable $item): \Closure
+    private function nextPageFetcher(Operation $operation, ClientOptions $options, callable $item, string $currentPath): \Closure
     {
-        return function (string $next) use ($operation, $options, $item): Page {
-            [$url, $path] = $this->resolveNextUrl($next, $this->baseUrl($operation, $options));
+        return function (string $next) use ($operation, $options, $item, $currentPath): Page {
+            [$url, $path] = $this->resolveNextUrl($next, $this->baseUrl($operation, $options), $currentPath);
             $response = $this->send($operation, $url, $path, [], null, $options);
 
-            return Page::fromResponse($response, $item, $this->nextPageFetcher($operation, $options, $item));
+            return Page::fromResponse($response, $item, $this->nextPageFetcher($operation, $options, $item, $path));
         };
     }
 
@@ -159,7 +161,7 @@ final class Requester
      *
      * @return array{string, string} [absolute URL, path]
      */
-    public function resolveNextUrl(string $next, string $baseUrl): array
+    public function resolveNextUrl(string $next, string $baseUrl, ?string $currentPath = null): array
     {
         $link = parse_url($next);
         $base = parse_url($baseUrl);
@@ -183,7 +185,13 @@ final class Requester
             }
         }
         $origin = $base['scheme'] . '://' . $base['host'] . (isset($base['port']) ? ':' . $base['port'] : '');
-        $path = $link['path'] ?? '/';
+        if (isset($link['path'])) {
+            $path = $link['path'];
+        } elseif (!isset($link['scheme']) && !isset($link['host']) && isset($link['query'])) {
+            $path = (null !== $currentPath && '' !== $currentPath) ? $currentPath : ($base['path'] ?? '/');
+        } else {
+            $path = '/';
+        }
         if (!str_starts_with($path, '/')) {
             $path = '/' . $path;
         }
