@@ -110,12 +110,12 @@ final class BinaryContent
             while (!$stream->eof()) {
                 $chunk = $stream->read(self::SAVE_CHUNK_SIZE);
                 if ('' === $chunk) {
-                    if (!$stream->eof()) {
-                        throw new \RuntimeException(\sprintf('Could not read response stream while writing "%s".', $path));
-                    }
                     break;
                 }
                 self::writeAll($temp, $chunk, $path);
+            }
+            if (!$stream->eof()) {
+                throw new \RuntimeException(\sprintf('Could not read response stream while writing "%s".', $path));
             }
             if ('' === $path || !rewind($temp)) {
                 throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
