@@ -58,6 +58,12 @@ final class RawResponse
         return $this->psrResponse->getReasonPhrase();
     }
 
+    /** @internal */
+    public function hasCachedBody(): bool
+    {
+        return null !== $this->body;
+    }
+
     /**
      * The response body as a string.
      */

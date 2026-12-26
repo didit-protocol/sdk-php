@@ -11,6 +11,8 @@ use Psr\Http\Message\StreamInterface;
  */
 final class BinaryContent
 {
+    private const SAVE_CHUNK_SIZE = 65536;
+
     public function __construct(
         private readonly RawResponse $rawResponse,
     ) {
@@ -77,6 +79,14 @@ final class BinaryContent
      */
     public function saveTo(string $path): void
     {
+        $stream = $this->rawResponse->hasCachedBody() ? null : $this->rawResponse->psrResponse->getBody();
+        if (null !== $stream && $stream->isSeekable()) {
+            if (!self::saveStreamTo($stream, $path)) {
+                throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+            }
+
+            return;
+        }
         if (false === file_put_contents($path, $this->contents())) {
             throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
         }
@@ -85,5 +95,61 @@ final class BinaryContent
     public function rawResponse(): RawResponse
     {
         return $this->rawResponse;
+    }
+
+    private static function saveStreamTo(StreamInterface $stream, string $path): bool
+    {
+        $temp = @fopen('php://temp/maxmemory:' . self::SAVE_CHUNK_SIZE, 'w+');
+        if (false === $temp) {
+            return false;
+        }
+        $dest = false;
+        try {
+            $stream->rewind();
+            while (!$stream->eof()) {
+                $chunk = $stream->read(self::SAVE_CHUNK_SIZE);
+                if ('' === $chunk) {
+                    break;
+                }
+                if (!self::writeAll($temp, $chunk)) {
+                    return false;
+                }
+            }
+            if (!$stream->eof()) {
+                throw new \RuntimeException(\sprintf('Could not read response stream while writing "%s".', $path));
+            }
+            $dest = rewind($temp) ? @fopen($path, 'w') : false;
+            if (false === $dest) {
+                return false;
+            }
+            while (!feof($temp)) {
+                $chunk = fread($temp, self::SAVE_CHUNK_SIZE);
+                if (false === $chunk || !self::writeAll($dest, $chunk)) {
+                    return false;
+                }
+            }
+            $handle = $dest;
+            $dest = false;
+
+            return @fclose($handle);
+        } finally {
+            if (false !== $dest) {
+                @fclose($dest);
+            }
+            @fclose($temp);
+        }
+    }
+
+    /** @param resource $handle */
+    private static function writeAll(mixed $handle, string $chunk): bool
+    {
+        for ($offset = 0, $length = \strlen($chunk); $offset < $length; $offset += $written) {
+            $written = @fwrite($handle, 0 === $offset ? $chunk : substr($chunk, $offset));
+            if (false === $written || 0 === $written) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
