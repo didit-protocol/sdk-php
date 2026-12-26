@@ -122,22 +122,20 @@ final class BinaryContent
             return;
         }
 
+        $existingPerms = is_file($path) ? @fileperms($path) : false;
         [$stagingPath, $handle] = self::openStagingFile($path);
         $closed = false;
         $committed = false;
 
         try {
+            if (false !== $existingPerms) {
+                @chmod($stagingPath, $existingPerms & 0777);
+            }
+
             self::copyStreamToHandle($stream, $handle, $path);
             $closed = true;
             if (false === @fclose($handle)) {
                 throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
-            }
-
-            if (is_file($path)) {
-                $perms = @fileperms($path);
-                if (false !== $perms) {
-                    @chmod($stagingPath, $perms & 0777);
-                }
             }
 
             if (false === @rename($stagingPath, $path)) {
