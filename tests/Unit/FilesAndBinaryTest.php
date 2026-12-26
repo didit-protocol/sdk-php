@@ -366,7 +366,7 @@ final class FilesAndBinaryTest extends TestCase
 
             self::assertInstanceOf(\RuntimeException::class, $error);
             self::assertSame('mid-stream read failure', $error->getMessage());
-            self::assertSame($failAfterReads + 1, \count(($fixture['readLengths'])()));
+            self::assertCount($failAfterReads + 1, ($fixture['readLengths'])());
             self::assertSame('original-destination-bytes', file_get_contents($target));
             if ('/' === \DIRECTORY_SEPARATOR) {
                 clearstatcache(true, $target);
@@ -1121,7 +1121,7 @@ final class FilesAndBinaryTest extends TestCase
             $midStreamError = self::thrown(static fn () => BinaryContent::fromResponse($failingRaw)->saveTo($scheme . '://truncating.bin'));
             self::assertInstanceOf(\RuntimeException::class, $midStreamError);
             self::assertSame('mid-stream read failure', $midStreamError->getMessage());
-            self::assertSame(2, \count(($failingFixture['readLengths'])()));
+            self::assertCount(2, ($failingFixture['readLengths'])());
             self::assertSame(0, $wrapperClass::$openCalls, 'truncating destination is not opened before source finishes');
             self::assertSame(0, $wrapperClass::$writeCalls);
             self::assertSame(0, $wrapperClass::$closeCalls);
