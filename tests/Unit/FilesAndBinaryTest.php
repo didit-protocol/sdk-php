@@ -357,11 +357,11 @@ final class FilesAndBinaryTest extends TestCase
             self::assertTrue(chmod($target, 0640));
         }
 
-        $stream = self::syntheticSeekableStream(
+        $fixture = self::syntheticSeekableStream(
             totalBytes: 256 * 1024,
             failAfterReads: 2,
         );
-        $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $stream));
+        $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $fixture['stream']));
         $binary = BinaryContent::fromResponse($raw);
 
         $error = self::thrown(static fn () => $binary->saveTo($target));
@@ -382,16 +382,12 @@ final class FilesAndBinaryTest extends TestCase
     public function testSaveToStreamsUncachedSeekableBodyInBoundedChunksAndAllowsSubsequentReads(): void
     {
         $totalBytes = 8 * 1024 * 1024; // 8 MiB
-        $stats = new \ArrayObject(['readLengths' => [], 'getContentsCalls' => 0]);
-        $stream = self::syntheticSeekableStream(
-            totalBytes: $totalBytes,
-            stats: $stats,
-        );
+        $fixture = self::syntheticSeekableStream(totalBytes: $totalBytes);
         // Advance the stream partway so saveTo must rewind it first.
-        $stream->read(17);
-        $stats['readLengths'] = [];
+        $fixture['stream']->read(17);
+        ($fixture['resetReads'])();
 
-        $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $stream));
+        $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $fixture['stream']));
         $binary = BinaryContent::fromResponse($raw);
 
         $target = $this->tempFile('replace.bin', 'old-bytes');
@@ -408,9 +404,8 @@ final class FilesAndBinaryTest extends TestCase
         $peakIncrease = memory_get_peak_usage(false) - $peakBefore;
         $retainedIncrease = memory_get_usage(false) - $retainedBefore;
 
-        /** @var list<int> $readLengths */
-        $readLengths = $stats['readLengths'];
-        self::assertSame(0, $stats['getContentsCalls'], 'uncached seekable saveTo must not buffer via getContents()');
+        $readLengths = ($fixture['readLengths'])();
+        self::assertSame(0, ($fixture['getContentsCalls'])(), 'uncached seekable saveTo must not buffer via getContents()');
         self::assertFalse($raw->hasCachedBody(), 'uncached seekable saveTo must not retain body string');
         self::assertNotEmpty($readLengths);
         self::assertSame([65536], array_values(array_unique($readLengths)), 'reads in 64 KiB chunks');
@@ -427,7 +422,7 @@ final class FilesAndBinaryTest extends TestCase
 
         // Subsequent reads on the same BinaryContent still work (saveTo, stream, contents).
         $smallSize = 150 * 1024 + 37;
-        $smallStream = self::syntheticSeekableStream(totalBytes: $smallSize);
+        $smallStream = self::syntheticSeekableStream(totalBytes: $smallSize)['stream'];
         $smallRaw = new RawResponse(new Response(200, ['Content-Type' => 'application/pdf'], $smallStream));
         $smallBinary = BinaryContent::fromResponse($smallRaw);
 
@@ -445,10 +440,17 @@ final class FilesAndBinaryTest extends TestCase
         self::assertTrue($smallRaw->hasCachedBody());
 
         // Empty uncached seekable stream produces a 0-byte file.
-        $emptyBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], self::syntheticSeekableStream(0))));
+        $emptyBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], self::syntheticSeekableStream(0)['stream'])));
         $emptyTarget = $this->dir . '/empty.bin';
         $emptyBinary->saveTo($emptyTarget);
         self::assertSame('', file_get_contents($emptyTarget));
+
+        // Character devices such as /dev/null stream directly without attempting rename().
+        if ('/' === \DIRECTORY_SEPARATOR && file_exists('/dev/null')) {
+            $devNullBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], self::syntheticSeekableStream(1024)['stream'])));
+            $devNullBinary->saveTo('/dev/null');
+            self::assertFalse($devNullBinary->rawResponse()->hasCachedBody());
+        }
     }
 
     public function testSaveToPreservesCachedBodyAndNonSeekableBehavior(): void
@@ -456,23 +458,19 @@ final class FilesAndBinaryTest extends TestCase
         $payload = random_bytes(140 * 1024 + 19);
 
         // Cached body: saveTo writes the cached string without touching the stream again.
-        $cachedStats = new \ArrayObject(['readLengths' => [], 'getContentsCalls' => 0]);
-        $cachedStream = self::syntheticSeekableStream(
-            totalBytes: 1024,
-            stats: $cachedStats,
-        );
-        $cachedRaw = new RawResponse(new Response(200, [], $cachedStream));
+        $cachedFixture = self::syntheticSeekableStream(totalBytes: 1024);
+        $cachedRaw = new RawResponse(new Response(200, [], $cachedFixture['stream']));
         $cachedBinary = BinaryContent::fromResponse($cachedRaw);
         $expectedCached = $cachedBinary->contents();
         self::assertTrue($cachedRaw->hasCachedBody());
-        self::assertSame(1, $cachedStats['getContentsCalls']);
-        $cachedStats['readLengths'] = [];
+        self::assertSame(1, ($cachedFixture['getContentsCalls'])());
+        ($cachedFixture['resetReads'])();
 
         $cachedTarget = $this->dir . '/cached.bin';
         $cachedBinary->saveTo($cachedTarget);
         self::assertSame($expectedCached, file_get_contents($cachedTarget));
-        self::assertSame([], $cachedStats['readLengths'], 'cached saveTo does not re-read the stream');
-        self::assertSame(1, $cachedStats['getContentsCalls']);
+        self::assertSame([], ($cachedFixture['readLengths'])(), 'cached saveTo does not re-read the stream');
+        self::assertSame(1, ($cachedFixture['getContentsCalls'])());
 
         // Non-seekable stream: saveTo buffers via RawResponse::body() so repeated reads succeed.
         $nonSeekable = new class($payload) implements StreamInterface {
