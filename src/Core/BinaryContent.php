@@ -154,7 +154,7 @@ final class BinaryContent
 
     private static function saveStreamDirect(StreamInterface $stream, string $path): void
     {
-        $handle = @fopen($path, 'wb');
+        $handle = @fopen($path, 'w');
         if (false === $handle) {
             throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
         }
@@ -185,7 +185,7 @@ final class BinaryContent
 
         for ($attempt = 0; $attempt < 8; ++$attempt) {
             $candidate = $prefix . bin2hex(random_bytes(8)) . '.tmp';
-            $handle = @fopen($candidate, 'xb');
+            $handle = @fopen($candidate, 'x');
             if (false !== $handle) {
                 return [$candidate, $handle];
             }
