@@ -80,10 +80,14 @@ final class BinaryContent
     public function saveTo(string $path): void
     {
         $stream = $this->rawResponse->hasCachedBody() ? null : $this->rawResponse->psrResponse->getBody();
-        $ok = '' !== $path && (null !== $stream && $stream->isSeekable()
-            ? self::saveStreamTo($stream, $path)
-            : false !== @file_put_contents($path, $this->contents()));
-        if (!$ok) {
+        if (null !== $stream && $stream->isSeekable()) {
+            if (!self::saveStreamTo($stream, $path)) {
+                throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+            }
+
+            return;
+        }
+        if (false === file_put_contents($path, $this->contents())) {
             throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
         }
     }

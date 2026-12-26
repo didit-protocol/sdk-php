@@ -1159,7 +1159,7 @@ final class FilesAndBinaryTest extends TestCase
         // Local filesystem write failures.
         $localBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], Utils::streamFor('bytes'))));
 
-        foreach (['', $this->dir, $this->dir . '/missing-parent/out.bin'] as $badPath) {
+        foreach ([$this->dir, $this->dir . '/missing-parent/out.bin'] as $badPath) {
             $error = self::thrown(static fn () => $localBinary->saveTo($badPath));
             self::assertInstanceOf(\RuntimeException::class, $error);
             self::assertSame(\sprintf('Could not write "%s".', $badPath), $error->getMessage());
@@ -1181,13 +1181,90 @@ final class FilesAndBinaryTest extends TestCase
             chmod($readOnly, 0644);
         }
 
-        // Cached body write failure also throws RuntimeException cleanly.
-        $cachedError = self::thrown(function () use ($localBinary): void {
-            $localBinary->contents();
-            $localBinary->saveTo($this->dir . '/missing-parent/cached.bin');
+        // Cached body write failure uses the original file_put_contents() fallback without suppressing warnings.
+        $cachedWarnings = [];
+        set_error_handler(static function (int $severity, string $message) use (&$cachedWarnings): bool {
+            if (0 !== (error_reporting() & $severity)) {
+                $cachedWarnings[] = $message;
+            }
+
+            return true;
         });
+
+        try {
+            $cachedError = self::thrown(function () use ($localBinary): void {
+                $localBinary->contents();
+                $localBinary->saveTo($this->dir . '/missing-parent/cached.bin');
+            });
+        } finally {
+            restore_error_handler();
+        }
         self::assertInstanceOf(\RuntimeException::class, $cachedError);
         self::assertStringContainsString('Could not write', $cachedError->getMessage());
+        self::assertNotEmpty($cachedWarnings);
+    }
+
+    public function testSaveToPreservesEmptyPathAndFallbackErrorBehavior(): void
+    {
+        // Cached body + empty path throws ValueError, matching base file_put_contents('', ...).
+        $cachedBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], Utils::streamFor('cached-bytes'))));
+        self::assertSame('cached-bytes', $cachedBinary->contents());
+        $cachedEmptyError = self::thrown(static fn () => $cachedBinary->saveTo(''));
+        self::assertInstanceOf(\ValueError::class, $cachedEmptyError);
+
+        // Uncached seekable stream + empty path also throws ValueError without caching the body.
+        $seekableRaw = new RawResponse(new Response(200, [], Utils::streamFor('seekable-bytes')));
+        $seekableEmptyError = self::thrown(static fn () => BinaryContent::fromResponse($seekableRaw)->saveTo(''));
+        self::assertInstanceOf(\ValueError::class, $seekableEmptyError);
+        self::assertFalse($seekableRaw->hasCachedBody());
+
+        // Uncached seekable stream that throws during reading still surfaces its read error for an empty path.
+        $failingSeekableRaw = new RawResponse(new Response(200, [], self::syntheticSeekableStream(256 * 1024, failAfterReads: 1)['stream']));
+        $failingSeekableError = self::thrown(static fn () => BinaryContent::fromResponse($failingSeekableRaw)->saveTo(''));
+        self::assertInstanceOf(\RuntimeException::class, $failingSeekableError);
+        self::assertSame('mid-stream read failure', $failingSeekableError->getMessage());
+        self::assertFalse($failingSeekableRaw->hasCachedBody());
+
+        // Uncached non-seekable stream + empty path reads contents() first, then throws ValueError.
+        $nonSeekableOkRaw = new RawResponse(new Response(200, [], self::nonSeekableStream(static fn (): string => 'non-seekable-bytes')));
+        $nonSeekableEmptyError = self::thrown(static fn () => BinaryContent::fromResponse($nonSeekableOkRaw)->saveTo(''));
+        self::assertInstanceOf(\ValueError::class, $nonSeekableEmptyError);
+        self::assertTrue($nonSeekableOkRaw->hasCachedBody());
+
+        // Uncached non-seekable stream that throws during reading is not bypassed for an empty path.
+        $nonSeekableFailRaw = new RawResponse(new Response(200, [], self::nonSeekableStream(static function (): string {
+            throw new \RuntimeException('non-seekable read failure');
+        })));
+        $nonSeekableFailError = self::thrown(static fn () => BinaryContent::fromResponse($nonSeekableFailRaw)->saveTo(''));
+        self::assertInstanceOf(\RuntimeException::class, $nonSeekableFailError);
+        self::assertSame('non-seekable read failure', $nonSeekableFailError->getMessage());
+        self::assertFalse($nonSeekableFailRaw->hasCachedBody());
+
+        // Warnings triggered during contents() evaluation on the fallback path are not suppressed by @.
+        $warnings = [];
+        set_error_handler(static function (int $severity, string $message) use (&$warnings): bool {
+            if (0 !== (error_reporting() & $severity)) {
+                $warnings[] = $message;
+            }
+
+            return true;
+        });
+
+        $warnTarget = $this->dir . '/non-seekable-warn.bin';
+        $warnRaw = new RawResponse(new Response(200, [], self::nonSeekableStream(static function (): string {
+            trigger_error('non-seekable stream warning', \E_USER_WARNING);
+
+            return 'warned-bytes';
+        })));
+
+        try {
+            BinaryContent::fromResponse($warnRaw)->saveTo($warnTarget);
+        } finally {
+            restore_error_handler();
+        }
+        self::assertSame(['non-seekable stream warning'], $warnings);
+        self::assertSame('warned-bytes', file_get_contents($warnTarget));
+        self::assertTrue($warnRaw->hasCachedBody());
     }
 
     public function testBinaryFileNameFromContentDisposition(): void
@@ -1437,6 +1514,97 @@ final class FilesAndBinaryTest extends TestCase
         }
 
         return hash_final($ctx);
+    }
+
+    /**
+     * @param \Closure(): string $onGetContents
+     */
+    private static function nonSeekableStream(\Closure $onGetContents): StreamInterface
+    {
+        return new class($onGetContents) implements StreamInterface {
+            private bool $eof = false;
+
+            /** @param \Closure(): string $onGetContents */
+            public function __construct(private readonly \Closure $onGetContents)
+            {
+            }
+
+            public function __toString(): string
+            {
+                return $this->getContents();
+            }
+
+            public function close(): void
+            {
+            }
+
+            public function detach()
+            {
+                return null;
+            }
+
+            public function getSize(): ?int
+            {
+                return null;
+            }
+
+            public function tell(): int
+            {
+                return 0;
+            }
+
+            public function eof(): bool
+            {
+                return $this->eof;
+            }
+
+            public function isSeekable(): bool
+            {
+                return false;
+            }
+
+            public function seek(int $offset, int $whence = \SEEK_SET): void
+            {
+                throw new \RuntimeException('Stream is not seekable.');
+            }
+
+            public function rewind(): void
+            {
+                throw new \RuntimeException('Stream is not seekable.');
+            }
+
+            public function isWritable(): bool
+            {
+                return false;
+            }
+
+            public function write(string $string): int
+            {
+                throw new \RuntimeException('Stream is not writable.');
+            }
+
+            public function isReadable(): bool
+            {
+                return true;
+            }
+
+            public function read(int $length): string
+            {
+                return $this->getContents();
+            }
+
+            public function getContents(): string
+            {
+                $this->eof = true;
+
+                return ($this->onGetContents)();
+            }
+
+            public function getMetadata(?string $key = null)
+            {
+                return null === $key ? [] : null;
+            }
+        };
     }
 
     private static function fileUri(string $path, string $scheme = 'file', string $host = ''): string
