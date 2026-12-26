@@ -13,8 +13,6 @@ final class BinaryContent
 {
     private const SAVE_CHUNK_SIZE = 65536;
 
-    private const MAX_SYMLINK_DEPTH = 40;
-
     public function __construct(
         private readonly RawResponse $rawResponse,
     ) {
