@@ -379,6 +379,134 @@ final class FilesAndBinaryTest extends TestCase
         self::assertSame(['.', '..', 'existing.bin'], scandir($this->dir));
     }
 
+    public function testSaveToStagesLocalUriSchemeAndLocalWrapperDestinations(): void
+    {
+        $existingFileUri = $this->tempFile('existing-uri.bin', 'original-uri-bytes');
+        $existingFilter = $this->tempFile('existing-filter.txt', 'original-filter-bytes');
+        $existingFilterFile = $this->tempFile('existing-filter-file.txt', 'original-filter-file-bytes');
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertTrue(chmod($existingFileUri, 0640));
+            self::assertTrue(chmod($existingFilter, 0640));
+            self::assertTrue(chmod($existingFilterFile, 0640));
+        }
+
+        $missingFileUri = $this->dir . '/missing-uri.bin';
+        $missingFilter = $this->dir . '/missing-filter.txt';
+
+        $failingTargets = [
+            ['file://' . $existingFileUri, $existingFileUri, 'original-uri-bytes'],
+            ['FILE://' . $existingFileUri, $existingFileUri, 'original-uri-bytes'],
+            ['file://localhost' . $existingFileUri, $existingFileUri, 'original-uri-bytes'],
+            ['php://filter/write=string.toupper/resource=' . $existingFilter, $existingFilter, 'original-filter-bytes'],
+            ['php://filter/write=string.toupper/resource=file://' . $existingFilterFile, $existingFilterFile, 'original-filter-file-bytes'],
+        ];
+
+        $hasZlib = \in_array('compress.zlib', stream_get_wrappers(), true);
+        $existingZlib = null;
+        if ($hasZlib) {
+            $existingZlib = $this->tempFile('existing-zlib.gz', 'original-zlib-bytes');
+            if ('/' === \DIRECTORY_SEPARATOR) {
+                self::assertTrue(chmod($existingZlib, 0640));
+            }
+            $failingTargets[] = ['compress.zlib://' . $existingZlib, $existingZlib, 'original-zlib-bytes'];
+        }
+
+        foreach ($failingTargets as [$uri, $localPath, $expectedOriginal]) {
+            $fixture = self::syntheticSeekableStream(totalBytes: 256 * 1024, failAfterReads: 2);
+            $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $fixture['stream']));
+            $binary = BinaryContent::fromResponse($raw);
+
+            $error = self::thrown(static fn () => $binary->saveTo($uri));
+            self::assertInstanceOf(\RuntimeException::class, $error, $uri);
+            self::assertSame('mid-stream read failure', $error->getMessage(), $uri);
+            self::assertSame($expectedOriginal, file_get_contents($localPath), $uri . ' preserves existing destination on mid-stream failure');
+            self::assertFalse($raw->hasCachedBody(), $uri);
+            if ('/' === \DIRECTORY_SEPARATOR) {
+                clearstatcache(true, $localPath);
+                $perms = fileperms($localPath);
+                self::assertIsInt($perms);
+                self::assertSame(0640, $perms & 0777, $uri . ' preserves existing permissions');
+            }
+        }
+
+        foreach ([
+            ['file://' . $missingFileUri, $missingFileUri],
+            ['php://filter/write=string.toupper/resource=' . $missingFilter, $missingFilter],
+        ] as [$uri, $localPath]) {
+            $fixture = self::syntheticSeekableStream(totalBytes: 256 * 1024, failAfterReads: 2);
+            $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $fixture['stream']));
+            $binary = BinaryContent::fromResponse($raw);
+
+            $error = self::thrown(static fn () => $binary->saveTo($uri));
+            self::assertInstanceOf(\RuntimeException::class, $error, $uri);
+            self::assertSame('mid-stream read failure', $error->getMessage(), $uri);
+            self::assertFalse(file_exists($localPath), $uri . ' leaves no partial file when destination did not exist');
+        }
+
+        // Successful saves through file://, php://filter and compress.zlib:// stream without caching and preserve behavior.
+        $size = 150 * 1024 + 13;
+        $expectedHash = self::syntheticStreamHash($size);
+        foreach (['file://' . $existingFileUri, 'file://localhost' . $existingFileUri, 'FILE://' . $missingFileUri] as $uri) {
+            $fixture = self::syntheticSeekableStream(totalBytes: $size);
+            $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $fixture['stream']));
+            $binary = BinaryContent::fromResponse($raw);
+            $binary->saveTo($uri);
+
+            $dest = str_contains($uri, 'missing-uri.bin') ? $missingFileUri : $existingFileUri;
+            self::assertSame(0, ($fixture['getContentsCalls'])(), $uri);
+            self::assertFalse($raw->hasCachedBody(), $uri);
+            self::assertSame($expectedHash, hash_file('sha256', $dest), $uri);
+        }
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            clearstatcache(true, $existingFileUri);
+            $perms = fileperms($existingFileUri);
+            self::assertIsInt($perms);
+            self::assertSame(0640, $perms & 0777);
+        }
+
+        $textPayload = str_repeat('hello-didit-', 12000);
+        $filterRaw = new RawResponse(new Response(200, ['Content-Type' => 'text/plain'], Utils::streamFor($textPayload)));
+        $filterBinary = BinaryContent::fromResponse($filterRaw);
+        $filterBinary->saveTo('php://filter/write=string.toupper/resource=' . $existingFilter);
+        self::assertFalse($filterRaw->hasCachedBody());
+        self::assertSame(strtoupper($textPayload), file_get_contents($existingFilter));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            clearstatcache(true, $existingFilter);
+            $perms = fileperms($existingFilter);
+            self::assertIsInt($perms);
+            self::assertSame(0640, $perms & 0777);
+        }
+
+        if ($hasZlib && null !== $existingZlib) {
+            $zlibRaw = new RawResponse(new Response(200, ['Content-Type' => 'text/plain'], Utils::streamFor($textPayload)));
+            $zlibBinary = BinaryContent::fromResponse($zlibRaw);
+            $zlibBinary->saveTo('compress.zlib://' . $existingZlib);
+            self::assertFalse($zlibRaw->hasCachedBody());
+            self::assertSame($textPayload, file_get_contents('compress.zlib://' . $existingZlib));
+            if ('/' === \DIRECTORY_SEPARATOR) {
+                clearstatcache(true, $existingZlib);
+                $perms = fileperms($existingZlib);
+                self::assertIsInt($perms);
+                self::assertSame(0640, $perms & 0777);
+            }
+        }
+
+        // Invalid or non-writable file:// targets report the original URI in the exception message.
+        $simpleBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], Utils::streamFor('bytes'))));
+        foreach (['file://example.com/out.bin', 'file://' . $this->dir . '/missing-parent/out.bin'] as $badUri) {
+            $error = self::thrown(static fn () => $simpleBinary->saveTo($badUri));
+            self::assertInstanceOf(\RuntimeException::class, $error);
+            self::assertSame(\sprintf('Could not write "%s".', $badUri), $error->getMessage());
+        }
+
+        // No leftover staging temp files remain in the directory.
+        $entries = scandir($this->dir);
+        self::assertIsArray($entries);
+        foreach ($entries as $entry) {
+            self::assertStringNotContainsString('.didit-download-', $entry);
+        }
+    }
+
     public function testSaveToStreamsUncachedSeekableBodyInBoundedChunksAndAllowsSubsequentReads(): void
     {
         $totalBytes = 8 * 1024 * 1024; // 8 MiB
