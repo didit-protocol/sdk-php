@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.84.0](https://github.com/didit-protocol/sdk-php/compare/v2.83.0...v2.84.0) (2026-12-26)
+
+
+### API changes that can break typed code
+
+* **spec:** `proof_of_address.verify()` (`POST /v3/poa/`): response `poa.poa_parsed_address.formatted_address`: removed ([8dec126](https://github.com/didit-protocol/sdk-php/commit/8dec126330512c9d1d834b0a27e3a8ec57aaa71c))
+* **spec:** `proof_of_address.verify()` (`POST /v3/poa/`): response `poa.poa_parsed_address.raw_results`: removed ([8dec126](https://github.com/didit-protocol/sdk-php/commit/8dec126330512c9d1d834b0a27e3a8ec57aaa71c))
+
+
+### Features
+
+* **spec:** sync API spec 2026-12-25 ([fd11162](https://github.com/didit-protocol/sdk-php/commit/fd1116257645bb41ec1d4286d5120e5d21d44c79))
+* **spec:** sync API spec 2026-12-26 ([8dec126](https://github.com/didit-protocol/sdk-php/commit/8dec126330512c9d1d834b0a27e3a8ec57aaa71c))
+
 ## [2.83.0](https://github.com/didit-protocol/sdk-php/compare/v2.82.0...v2.83.0) (2026-12-25)
 
 
