@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.84.2](https://github.com/didit-protocol/sdk-php/compare/v2.84.1...v2.84.2) (2026-12-26)
+
+
+### Performance Improvements
+
+* **core:** stream uncached binary downloads to disk ([#388](https://github.com/didit-protocol/sdk-php/issues/388)) ([b9c8dd3](https://github.com/didit-protocol/sdk-php/commit/b9c8dd30e7e8f35931bb2ce7e0d3989e14bab1ee))
+
 ## [2.84.1](https://github.com/didit-protocol/sdk-php/compare/v2.84.0...v2.84.1) (2026-12-26)
 
 
