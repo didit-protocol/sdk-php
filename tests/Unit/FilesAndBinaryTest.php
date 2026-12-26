@@ -394,11 +394,11 @@ final class FilesAndBinaryTest extends TestCase
         $missingFilter = $this->dir . '/missing-filter.txt';
 
         $failingTargets = [
-            ['file://' . $existingFileUri, $existingFileUri, 'original-uri-bytes'],
-            ['FILE://' . $existingFileUri, $existingFileUri, 'original-uri-bytes'],
-            ['file://localhost' . $existingFileUri, $existingFileUri, 'original-uri-bytes'],
+            [self::fileUri($existingFileUri), $existingFileUri, 'original-uri-bytes'],
+            [self::fileUri($existingFileUri, 'FILE'), $existingFileUri, 'original-uri-bytes'],
+            [self::fileUri($existingFileUri, 'file', 'localhost'), $existingFileUri, 'original-uri-bytes'],
             ['php://filter/write=string.toupper/resource=' . $existingFilter, $existingFilter, 'original-filter-bytes'],
-            ['php://filter/write=string.toupper/resource=file://' . $existingFilterFile, $existingFilterFile, 'original-filter-file-bytes'],
+            ['php://filter/write=string.toupper/resource=' . self::fileUri($existingFilterFile), $existingFilterFile, 'original-filter-file-bytes'],
         ];
 
         $hasZlib = \in_array('compress.zlib', stream_get_wrappers(), true);
@@ -430,7 +430,7 @@ final class FilesAndBinaryTest extends TestCase
         }
 
         foreach ([
-            ['file://' . $missingFileUri, $missingFileUri],
+            [self::fileUri($missingFileUri), $missingFileUri],
             ['php://filter/write=string.toupper/resource=' . $missingFilter, $missingFilter],
         ] as [$uri, $localPath]) {
             $fixture = self::syntheticSeekableStream(totalBytes: 256 * 1024, failAfterReads: 2);
@@ -446,7 +446,7 @@ final class FilesAndBinaryTest extends TestCase
         // Successful saves through file://, php://filter and compress.zlib:// stream without caching and preserve behavior.
         $size = 150 * 1024 + 13;
         $expectedHash = self::syntheticStreamHash($size);
-        foreach (['file://' . $existingFileUri, 'file://localhost' . $existingFileUri, 'FILE://' . $missingFileUri] as $uri) {
+        foreach ([self::fileUri($existingFileUri), self::fileUri($existingFileUri, 'file', 'localhost'), self::fileUri($missingFileUri, 'FILE')] as $uri) {
             $fixture = self::syntheticSeekableStream(totalBytes: $size);
             $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $fixture['stream']));
             $binary = BinaryContent::fromResponse($raw);
@@ -493,7 +493,7 @@ final class FilesAndBinaryTest extends TestCase
 
         // Invalid or non-writable file:// targets report the original URI in the exception message.
         $simpleBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], Utils::streamFor('bytes'))));
-        foreach (['file://example.com/out.bin', 'file://' . $this->dir . '/missing-parent/out.bin'] as $badUri) {
+        foreach (['file://example.com/out.bin', self::fileUri($this->dir . '/missing-parent/out.bin')] as $badUri) {
             $error = self::thrown(static fn () => $simpleBinary->saveTo($badUri));
             self::assertInstanceOf(\RuntimeException::class, $error);
             self::assertSame(\sprintf('Could not write "%s".', $badUri), $error->getMessage());
@@ -1079,5 +1079,12 @@ final class FilesAndBinaryTest extends TestCase
         }
 
         return hash_final($ctx);
+    }
+
+    private static function fileUri(string $path, string $scheme = 'file', string $host = ''): string
+    {
+        $normalized = str_replace('\\', '/', $path);
+
+        return $scheme . '://' . $host . '/' . ltrim($normalized, '/');
     }
 }
