@@ -13,6 +13,8 @@ final class BinaryContent
 {
     private const SAVE_CHUNK_SIZE = 65536;
 
+    private const MAX_SYMLINK_DEPTH = 40;
+
     public function __construct(
         private readonly RawResponse $rawResponse,
     ) {
@@ -116,6 +118,7 @@ final class BinaryContent
             throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
         }
 
+        $localPath = self::resolveSymlinkTarget($localPath, $path);
         clearstatcache(true, $localPath);
 
         if (is_dir($localPath) || (file_exists($localPath) && !is_writable($localPath))) {
@@ -235,6 +238,50 @@ final class BinaryContent
         return str_starts_with($rest, '/') ? $rest : null;
     }
 
+    private static function resolveSymlinkTarget(string $localPath, string $displayPath): string
+    {
+        $current = $localPath;
+
+        for ($depth = 0; $depth < self::MAX_SYMLINK_DEPTH; ++$depth) {
+            clearstatcache(true, $current);
+            if (!is_link($current)) {
+                return $current;
+            }
+
+            $resolved = realpath($current);
+            if (false !== $resolved) {
+                return $resolved;
+            }
+
+            $linkTarget = @readlink($current);
+            if (false === $linkTarget) {
+                throw new \RuntimeException(\sprintf('Could not write "%s".', $displayPath));
+            }
+
+            if (self::isAbsolutePath($linkTarget)) {
+                $current = $linkTarget;
+            } else {
+                $parent = \dirname($current);
+                $realParent = realpath($parent);
+                $base = false !== $realParent ? $realParent : $parent;
+                $separator = str_ends_with($base, '/') || str_ends_with($base, '\\') ? '' : \DIRECTORY_SEPARATOR;
+                $current = $base . $separator . $linkTarget;
+            }
+        }
+
+        throw new \RuntimeException(\sprintf('Could not write "%s".', $displayPath));
+    }
+
+    private static function isAbsolutePath(string $path): bool
+    {
+        if (str_starts_with($path, '/')) {
+            return true;
+        }
+
+        return '\\' === \DIRECTORY_SEPARATOR
+            && (str_starts_with($path, '\\') || 1 === preg_match('/^[a-zA-Z]:[\/\\\\]/', $path));
+    }
+
     private static function saveStreamDirect(StreamInterface $stream, string $path): void
     {
         $handle = @fopen($path, 'w');
@@ -287,10 +334,16 @@ final class BinaryContent
     {
         $stream->rewind();
 
+        $expectEof = false;
         while (!$stream->eof()) {
+            if ($expectEof) {
+                throw new \RuntimeException(\sprintf('Could not read response stream while writing "%s".', $path));
+            }
+
             $chunk = $stream->read(self::SAVE_CHUNK_SIZE);
             if ('' === $chunk) {
-                break;
+                $expectEof = true;
+                continue;
             }
 
             $length = \strlen($chunk);

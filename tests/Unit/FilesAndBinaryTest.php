@@ -39,11 +39,7 @@ final class FilesAndBinaryTest extends TestCase
 
     protected function tearDown(): void
     {
-        $files = glob($this->dir . '/*');
-        foreach (false === $files ? [] : $files as $file) {
-            unlink($file);
-        }
-        rmdir($this->dir);
+        self::removeTree($this->dir);
     }
 
     public function testUploadFromAPath(): void
@@ -377,6 +373,269 @@ final class FilesAndBinaryTest extends TestCase
         }
         self::assertFalse($raw->hasCachedBody());
         self::assertSame(['.', '..', 'existing.bin'], scandir($this->dir));
+    }
+
+    public function testSaveToThrowsOnEmptyReadBeforeEofAndPreservesExistingDestination(): void
+    {
+        $target = $this->tempFile('existing-empty-read.bin', 'original-destination-bytes');
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertTrue(chmod($target, 0640));
+        }
+
+        $stream = new class implements StreamInterface {
+            /** @var list<string> */
+            private array $reads;
+
+            private int $index = 0;
+
+            public function __construct()
+            {
+                $this->reads = [
+                    str_repeat('A', 65536),
+                    '',
+                    str_repeat('B', 1024),
+                ];
+            }
+
+            public function __toString(): string
+            {
+                $this->rewind();
+
+                return $this->getContents();
+            }
+
+            public function close(): void
+            {
+            }
+
+            public function detach()
+            {
+                return null;
+            }
+
+            public function getSize(): int
+            {
+                return 65536 + 1024;
+            }
+
+            public function tell(): int
+            {
+                $bytes = 0;
+                for ($i = 0; $i < $this->index && $i < \count($this->reads); ++$i) {
+                    $bytes += \strlen($this->reads[$i]);
+                }
+
+                return $bytes;
+            }
+
+            public function eof(): bool
+            {
+                return $this->index >= \count($this->reads);
+            }
+
+            public function isSeekable(): bool
+            {
+                return true;
+            }
+
+            public function seek(int $offset, int $whence = \SEEK_SET): void
+            {
+                if (0 === $offset && \SEEK_SET === $whence) {
+                    $this->rewind();
+
+                    return;
+                }
+
+                throw new \RuntimeException('Unsupported seek.');
+            }
+
+            public function rewind(): void
+            {
+                $this->index = 0;
+            }
+
+            public function isWritable(): bool
+            {
+                return false;
+            }
+
+            public function write(string $string): int
+            {
+                throw new \RuntimeException('Stream is not writable.');
+            }
+
+            public function isReadable(): bool
+            {
+                return true;
+            }
+
+            public function read(int $length): string
+            {
+                if ($this->index >= \count($this->reads)) {
+                    return '';
+                }
+
+                return $this->reads[$this->index++];
+            }
+
+            public function getContents(): string
+            {
+                $out = '';
+                while (!$this->eof()) {
+                    $out .= $this->read(65536);
+                }
+
+                return $out;
+            }
+
+            public function getMetadata(?string $key = null)
+            {
+                return null === $key ? [] : null;
+            }
+        };
+
+        $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $stream));
+        $binary = BinaryContent::fromResponse($raw);
+
+        $error = self::thrown(static fn () => $binary->saveTo($target));
+
+        self::assertInstanceOf(\RuntimeException::class, $error);
+        self::assertSame('original-destination-bytes', file_get_contents($target));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            clearstatcache(true, $target);
+            $perms = fileperms($target);
+            self::assertIsInt($perms);
+            self::assertSame(0640, $perms & 0777);
+        }
+        self::assertFalse($raw->hasCachedBody());
+        self::assertSame(['.', '..', 'existing-empty-read.bin'], scandir($this->dir));
+
+        // Genuine EOF empty reads (exact 64 KiB and 0-byte resource-backed streams where feof() flips on the empty read) still succeed.
+        foreach (['exact-chunk.bin' => str_repeat('X', 65536), 'zero-bytes.bin' => ''] as $name => $payload) {
+            $okRaw = new RawResponse(new Response(200, [], Utils::streamFor($payload)));
+            $okTarget = $this->dir . '/' . $name;
+            BinaryContent::fromResponse($okRaw)->saveTo($okTarget);
+            self::assertFalse($okRaw->hasCachedBody());
+            self::assertSame($payload, file_get_contents($okTarget));
+        }
+    }
+
+    public function testSaveToWritesThroughExistingSymlinkDestination(): void
+    {
+        $reportsDir = $this->dir . '/reports';
+        self::assertTrue(mkdir($reportsDir));
+
+        $target = $reportsDir . '/current.pdf';
+        self::assertNotFalse(file_put_contents($target, 'stale-report-bytes'));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertTrue(chmod($target, 0640));
+        }
+
+        $relativeTarget = 'reports' . \DIRECTORY_SEPARATOR . 'current.pdf';
+        $link = $this->dir . '/latest.pdf';
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertTrue(symlink($relativeTarget, $link));
+        } elseif (!@symlink($relativeTarget, $link)) {
+            self::markTestSkipped('Symbolic links are not supported in this environment.');
+        }
+
+        // Mid-stream failure through the symlink preserves both the link and its target.
+        $failingFixture = self::syntheticSeekableStream(totalBytes: 256 * 1024, failAfterReads: 2);
+        $failingRaw = new RawResponse(new Response(200, ['Content-Type' => 'application/pdf'], $failingFixture['stream']));
+        $failingError = self::thrown(static fn () => BinaryContent::fromResponse($failingRaw)->saveTo($link));
+
+        self::assertInstanceOf(\RuntimeException::class, $failingError);
+        self::assertSame('mid-stream read failure', $failingError->getMessage());
+        self::assertTrue(is_link($link));
+        self::assertSame(realpath($target), realpath($link));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertSame($relativeTarget, readlink($link));
+        }
+        self::assertSame('stale-report-bytes', file_get_contents($target));
+        self::assertFalse($failingRaw->hasCachedBody());
+
+        // Successful save writes through the symlink: the link survives and reports/current.pdf receives the download.
+        $size = 150 * 1024 + 17;
+        $expectedHash = self::syntheticStreamHash($size);
+        $fixture = self::syntheticSeekableStream(totalBytes: $size);
+        $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/pdf'], $fixture['stream']));
+        BinaryContent::fromResponse($raw)->saveTo($link);
+
+        clearstatcache(true, $link);
+        clearstatcache(true, $target);
+        self::assertTrue(is_link($link), 'symlink directory entry must survive');
+        self::assertSame(realpath($target), realpath($link));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertSame($relativeTarget, readlink($link));
+        }
+        self::assertSame($expectedHash, hash_file('sha256', $target), 'resolved target receives the download');
+        self::assertSame($expectedHash, hash_file('sha256', $link));
+        self::assertSame(0, ($fixture['getContentsCalls'])());
+        self::assertFalse($raw->hasCachedBody());
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            $perms = fileperms($target);
+            self::assertIsInt($perms);
+            self::assertSame(0640, $perms & 0777);
+        }
+
+        // Saving via a file:// URI pointing at the symlink also writes through it.
+        $uriSize = 70 * 1024 + 5;
+        $uriRaw = new RawResponse(new Response(200, ['Content-Type' => 'application/pdf'], self::syntheticSeekableStream($uriSize)['stream']));
+        BinaryContent::fromResponse($uriRaw)->saveTo(self::fileUri($link));
+
+        clearstatcache(true, $link);
+        self::assertTrue(is_link($link));
+        self::assertSame(realpath($target), realpath($link));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertSame($relativeTarget, readlink($link));
+        }
+        self::assertSame(self::syntheticStreamHash($uriSize), hash_file('sha256', $target));
+        self::assertFalse($uriRaw->hasCachedBody());
+
+        // Dangling symlink creates the resolved target while preserving the link (and leaves no target on mid-stream failure).
+        $danglingRelative = 'reports' . \DIRECTORY_SEPARATOR . 'next.pdf';
+        $danglingTarget = $reportsDir . '/next.pdf';
+        $danglingLink = $this->dir . '/next.pdf';
+        self::assertTrue(symlink($danglingRelative, $danglingLink));
+
+        $danglingFailRaw = new RawResponse(new Response(200, [], self::syntheticSeekableStream(256 * 1024, failAfterReads: 2)['stream']));
+        $danglingFailError = self::thrown(static fn () => BinaryContent::fromResponse($danglingFailRaw)->saveTo($danglingLink));
+        self::assertInstanceOf(\RuntimeException::class, $danglingFailError);
+        self::assertSame('mid-stream read failure', $danglingFailError->getMessage());
+        self::assertTrue(is_link($danglingLink));
+        self::assertFalse(file_exists($danglingTarget));
+
+        $danglingRaw = new RawResponse(new Response(200, [], Utils::streamFor('fresh-linked-bytes')));
+        BinaryContent::fromResponse($danglingRaw)->saveTo($danglingLink);
+        clearstatcache(true, $danglingLink);
+        clearstatcache(true, $danglingTarget);
+        self::assertTrue(is_link($danglingLink));
+        self::assertSame(realpath($danglingTarget), realpath($danglingLink));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertSame($danglingRelative, readlink($danglingLink));
+        }
+        self::assertSame('fresh-linked-bytes', file_get_contents($danglingTarget));
+
+        // Symlink loop fails cleanly with the original path in the exception message.
+        $loopA = $this->dir . '/loop-a.pdf';
+        $loopB = $this->dir . '/loop-b.pdf';
+        self::assertTrue(symlink('loop-b.pdf', $loopA));
+        self::assertTrue(symlink('loop-a.pdf', $loopB));
+
+        $loopBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], Utils::streamFor('bytes'))));
+        $loopError = self::thrown(static fn () => $loopBinary->saveTo($loopA));
+        self::assertInstanceOf(\RuntimeException::class, $loopError);
+        self::assertSame(\sprintf('Could not write "%s".', $loopA), $loopError->getMessage());
+        self::assertTrue(is_link($loopA));
+
+        // No leftover staging temp files remain in either directory.
+        foreach ([$this->dir, $reportsDir] as $dir) {
+            $entries = scandir($dir);
+            self::assertIsArray($entries);
+            foreach ($entries as $entry) {
+                self::assertStringNotContainsString('.didit-download-', $entry);
+            }
+        }
     }
 
     public function testSaveToStagesLocalUriSchemeAndLocalWrapperDestinations(): void
@@ -1086,5 +1345,24 @@ final class FilesAndBinaryTest extends TestCase
         $normalized = str_replace('\\', '/', $path);
 
         return $scheme . '://' . $host . '/' . ltrim($normalized, '/');
+    }
+
+    private static function removeTree(string $dir): void
+    {
+        $entries = scandir($dir);
+        if (false !== $entries) {
+            foreach ($entries as $entry) {
+                if ('.' === $entry || '..' === $entry) {
+                    continue;
+                }
+                $path = $dir . \DIRECTORY_SEPARATOR . $entry;
+                if (!is_link($path) && is_dir($path)) {
+                    self::removeTree($path);
+                } else {
+                    unlink($path);
+                }
+            }
+        }
+        rmdir($dir);
     }
 }
