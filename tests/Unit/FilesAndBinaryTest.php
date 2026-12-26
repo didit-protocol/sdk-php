@@ -382,14 +382,14 @@ final class FilesAndBinaryTest extends TestCase
     public function testSaveToStreamsUncachedSeekableBodyInBoundedChunksAndAllowsSubsequentReads(): void
     {
         $totalBytes = 8 * 1024 * 1024; // 8 MiB
-        $stats = new \stdClass();
+        $stats = new \ArrayObject(['readLengths' => [], 'getContentsCalls' => 0]);
         $stream = self::syntheticSeekableStream(
             totalBytes: $totalBytes,
             stats: $stats,
         );
         // Advance the stream partway so saveTo must rewind it first.
         $stream->read(17);
-        $stats->readLengths = [];
+        $stats['readLengths'] = [];
 
         $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $stream));
         $binary = BinaryContent::fromResponse($raw);
@@ -408,11 +408,12 @@ final class FilesAndBinaryTest extends TestCase
         $peakIncrease = memory_get_peak_usage(false) - $peakBefore;
         $retainedIncrease = memory_get_usage(false) - $retainedBefore;
 
-        self::assertSame(0, $stats->getContentsCalls, 'uncached seekable saveTo must not buffer via getContents()');
+        /** @var list<int> $readLengths */
+        $readLengths = $stats['readLengths'];
+        self::assertSame(0, $stats['getContentsCalls'], 'uncached seekable saveTo must not buffer via getContents()');
         self::assertFalse($raw->hasCachedBody(), 'uncached seekable saveTo must not retain body string');
-        self::assertIsArray($stats->readLengths);
-        self::assertNotEmpty($stats->readLengths);
-        self::assertSame([65536], array_values(array_unique($stats->readLengths)), 'reads in 64 KiB chunks');
+        self::assertNotEmpty($readLengths);
+        self::assertSame([65536], array_values(array_unique($readLengths)), 'reads in 64 KiB chunks');
         self::assertLessThan(1024 * 1024, $peakIncrease, '8 MiB save stays well below 1 MiB peak memory growth');
         self::assertLessThan(1024 * 1024, $retainedIncrease, '8 MiB save retains no full-body string');
         self::assertSame($totalBytes, filesize($target));
@@ -455,7 +456,7 @@ final class FilesAndBinaryTest extends TestCase
         $payload = random_bytes(140 * 1024 + 19);
 
         // Cached body: saveTo writes the cached string without touching the stream again.
-        $cachedStats = new \stdClass();
+        $cachedStats = new \ArrayObject(['readLengths' => [], 'getContentsCalls' => 0]);
         $cachedStream = self::syntheticSeekableStream(
             totalBytes: 1024,
             stats: $cachedStats,
@@ -464,14 +465,14 @@ final class FilesAndBinaryTest extends TestCase
         $cachedBinary = BinaryContent::fromResponse($cachedRaw);
         $expectedCached = $cachedBinary->contents();
         self::assertTrue($cachedRaw->hasCachedBody());
-        self::assertSame(1, $cachedStats->getContentsCalls);
-        $cachedStats->readLengths = [];
+        self::assertSame(1, $cachedStats['getContentsCalls']);
+        $cachedStats['readLengths'] = [];
 
         $cachedTarget = $this->dir . '/cached.bin';
         $cachedBinary->saveTo($cachedTarget);
         self::assertSame($expectedCached, file_get_contents($cachedTarget));
-        self::assertSame([], $cachedStats->readLengths, 'cached saveTo does not re-read the stream');
-        self::assertSame(1, $cachedStats->getContentsCalls);
+        self::assertSame([], $cachedStats['readLengths'], 'cached saveTo does not re-read the stream');
+        self::assertSame(1, $cachedStats['getContentsCalls']);
 
         // Non-seekable stream: saveTo buffers via RawResponse::body() so repeated reads succeed.
         $nonSeekable = new class($payload) implements StreamInterface {
@@ -784,14 +785,15 @@ final class FilesAndBinaryTest extends TestCase
         return $match[1];
     }
 
+    /**
+     * @param \ArrayObject<string, list<int>|int>|null $stats
+     */
     private static function syntheticSeekableStream(
         int $totalBytes,
         ?int $failAfterReads = null,
-        ?\stdClass $stats = null,
+        ?\ArrayObject $stats = null,
     ): StreamInterface {
-        $stats ??= new \stdClass();
-        $stats->readLengths = [];
-        $stats->getContentsCalls = 0;
+        $stats ??= new \ArrayObject(['readLengths' => [], 'getContentsCalls' => 0]);
         $pattern = implode('', array_map('chr', range(0, 255)));
 
         return new class($totalBytes, $failAfterReads, $pattern, $stats) implements StreamInterface {
@@ -799,11 +801,14 @@ final class FilesAndBinaryTest extends TestCase
 
             private int $reads = 0;
 
+            /**
+             * @param \ArrayObject<string, list<int>|int> $stats
+             */
             public function __construct(
                 private readonly int $totalBytes,
                 private readonly ?int $failAfterReads,
                 private readonly string $pattern,
-                private readonly \stdClass $stats,
+                private readonly \ArrayObject $stats,
             ) {
             }
 
@@ -879,8 +884,11 @@ final class FilesAndBinaryTest extends TestCase
 
             public function read(int $length): string
             {
-                \assert(\is_array($this->stats->readLengths));
-                $this->stats->readLengths[] = $length;
+                $lengths = $this->stats['readLengths'];
+                if (\is_array($lengths)) {
+                    $lengths[] = $length;
+                    $this->stats['readLengths'] = $lengths;
+                }
                 if (null !== $this->failAfterReads && $this->reads >= $this->failAfterReads) {
                     throw new \RuntimeException('mid-stream read failure');
                 }
@@ -898,8 +906,10 @@ final class FilesAndBinaryTest extends TestCase
 
             public function getContents(): string
             {
-                \assert(\is_int($this->stats->getContentsCalls));
-                ++$this->stats->getContentsCalls;
+                $calls = $this->stats['getContentsCalls'];
+                if (\is_int($calls)) {
+                    $this->stats['getContentsCalls'] = $calls + 1;
+                }
                 $out = '';
                 while (!$this->eof()) {
                     $out .= $this->read(65536);
