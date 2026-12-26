@@ -133,6 +133,16 @@ jobs:
       - uses: ./.github/actions/composer-cache
       - name: Install dependencies
         run: composer update --no-interaction --no-progress --prefer-dist
+      - name: Detect PHP version
+        id: php-version
+        run: echo "version=$(php -r 'echo PHP_VERSION;')" >> "$GITHUB_OUTPUT"
+      - name: Cache PHP-CS-Fixer cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .php-cs-fixer.cache
+          key: php-cs-fixer-${{ runner.os }}-php${{ steps.php-version.outputs.version }}-${{ hashFiles('composer.lock', '.php-cs-fixer.dist.php') }}-${{ hashFiles('src/**/*.php', 'tests/**/*.php', 'examples/**/*.php') }}
+          restore-keys: |
+            php-cs-fixer-${{ runner.os }}-php${{ steps.php-version.outputs.version }}-${{ hashFiles('composer.lock', '.php-cs-fixer.dist.php') }}-
       - name: PHP-CS-Fixer
         run: composer lint
       - name: Tests with coverage of the hand-written core
