@@ -114,10 +114,7 @@ final class BinaryContent
             if (!$stream->eof()) {
                 throw new \RuntimeException(\sprintf('Could not read response stream while writing "%s".', $path));
             }
-            if (!rewind($temp)) {
-                return false;
-            }
-            $dest = @fopen($path, 'w');
+            $dest = rewind($temp) ? @fopen($path, 'w') : false;
             if (false === $dest) {
                 return false;
             }
