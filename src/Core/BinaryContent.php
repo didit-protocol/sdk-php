@@ -254,7 +254,7 @@ final class BinaryContent
             }
 
             $linkTarget = @readlink($current);
-            if (false === $linkTarget || '' === $linkTarget) {
+            if (false === $linkTarget) {
                 throw new \RuntimeException(\sprintf('Could not write "%s".', $displayPath));
             }
 
@@ -334,14 +334,16 @@ final class BinaryContent
     {
         $stream->rewind();
 
+        $expectEof = false;
         while (!$stream->eof()) {
+            if ($expectEof) {
+                throw new \RuntimeException(\sprintf('Could not read response stream while writing "%s".', $path));
+            }
+
             $chunk = $stream->read(self::SAVE_CHUNK_SIZE);
             if ('' === $chunk) {
-                if ($stream->eof()) {
-                    break;
-                }
-
-                throw new \RuntimeException(\sprintf('Could not read response stream while writing "%s".', $path));
+                $expectEof = true;
+                continue;
             }
 
             $length = \strlen($chunk);
