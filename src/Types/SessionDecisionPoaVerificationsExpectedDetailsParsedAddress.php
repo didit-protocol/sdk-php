@@ -38,7 +38,10 @@ final class SessionDecisionPoaVerificationsExpectedDetailsParsedAddress extends 
     /** Postal code. */
     public readonly ?string $postalCode;
 
-    /** Whether geocoding confirmed that the expected address exists. */
+    /**
+     * Whether geocoding matched the address. `true` does not confirm the street: a partial match can also
+     * return `true`, with a `street_1` that differs from the address given.
+     */
     public readonly ?bool $isVerified;
 
     /**
