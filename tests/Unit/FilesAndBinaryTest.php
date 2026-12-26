@@ -477,7 +477,7 @@ final class FilesAndBinaryTest extends TestCase
             self::assertSame(0640, $perms & 0777);
         }
 
-        if ($hasZlib && null !== $existingZlib) {
+        if (null !== $existingZlib) {
             $zlibRaw = new RawResponse(new Response(200, ['Content-Type' => 'text/plain'], Utils::streamFor($textPayload)));
             $zlibBinary = BinaryContent::fromResponse($zlibRaw);
             $zlibBinary->saveTo('compress.zlib://' . $existingZlib);
