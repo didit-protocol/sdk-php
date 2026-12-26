@@ -784,29 +784,33 @@ final class FilesAndBinaryTest extends TestCase
     }
 
     /**
-     * @param \ArrayObject<string, list<int>|int>|null $stats
+     * @return array{
+     *     stream: StreamInterface,
+     *     readLengths: \Closure(): list<int>,
+     *     getContentsCalls: \Closure(): int,
+     *     resetReads: \Closure(): void,
+     * }
      */
     private static function syntheticSeekableStream(
         int $totalBytes,
         ?int $failAfterReads = null,
-        ?\ArrayObject $stats = null,
-    ): StreamInterface {
-        $stats ??= new \ArrayObject(['readLengths' => [], 'getContentsCalls' => 0]);
+    ): array {
         $pattern = implode('', array_map('chr', range(0, 255)));
 
-        return new class($totalBytes, $failAfterReads, $pattern, $stats) implements StreamInterface {
+        $stream = new class($totalBytes, $failAfterReads, $pattern) implements StreamInterface {
             private int $offset = 0;
 
             private int $reads = 0;
 
-            /**
-             * @param \ArrayObject<string, list<int>|int> $stats
-             */
+            /** @var list<int> */
+            public array $readLengths = [];
+
+            public int $getContentsCalls = 0;
+
             public function __construct(
                 private readonly int $totalBytes,
                 private readonly ?int $failAfterReads,
                 private readonly string $pattern,
-                private readonly \ArrayObject $stats,
             ) {
             }
 
@@ -882,11 +886,7 @@ final class FilesAndBinaryTest extends TestCase
 
             public function read(int $length): string
             {
-                $lengths = $this->stats['readLengths'];
-                if (\is_array($lengths)) {
-                    $lengths[] = $length;
-                    $this->stats['readLengths'] = $lengths;
-                }
+                $this->readLengths[] = $length;
                 if (null !== $this->failAfterReads && $this->reads >= $this->failAfterReads) {
                     throw new \RuntimeException('mid-stream read failure');
                 }
@@ -904,10 +904,7 @@ final class FilesAndBinaryTest extends TestCase
 
             public function getContents(): string
             {
-                $calls = $this->stats['getContentsCalls'];
-                if (\is_int($calls)) {
-                    $this->stats['getContentsCalls'] = $calls + 1;
-                }
+                ++$this->getContentsCalls;
                 $out = '';
                 while (!$this->eof()) {
                     $out .= $this->read(65536);
@@ -930,6 +927,15 @@ final class FilesAndBinaryTest extends TestCase
                 return substr(str_repeat($pattern, $repeats), $start, $length);
             }
         };
+
+        return [
+            'stream' => $stream,
+            'readLengths' => static fn (): array => $stream->readLengths,
+            'getContentsCalls' => static fn (): int => $stream->getContentsCalls,
+            'resetReads' => static function () use ($stream): void {
+                $stream->readLengths = [];
+            },
+        ];
     }
 
     private static function syntheticStreamHash(int $totalBytes): string
