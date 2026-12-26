@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.85.0](https://github.com/didit-protocol/sdk-php/compare/v2.84.2...v2.85.0) (2026-12-26)
+
+
+### Features
+
+* **webhooks:** type the wallet.alert.triggered event ([a08a823](https://github.com/didit-protocol/sdk-php/commit/a08a823eacf513ef260862560d8dc4ca9fe0c08e))
+
 ## [2.84.2](https://github.com/didit-protocol/sdk-php/compare/v2.84.1...v2.84.2) (2026-12-26)
 
 
