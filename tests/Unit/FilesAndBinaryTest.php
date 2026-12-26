@@ -353,26 +353,97 @@ final class FilesAndBinaryTest extends TestCase
             self::assertTrue(chmod($target, 0640));
         }
 
-        $fixture = self::syntheticSeekableStream(
-            totalBytes: 256 * 1024,
-            failAfterReads: 2,
-        );
-        $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $fixture['stream']));
-        $binary = BinaryContent::fromResponse($raw);
+        // Throws on the 2nd read (after 64 KiB) and on the 4th read (after spilling php://temp to disk).
+        foreach ([1, 3] as $failAfterReads) {
+            $fixture = self::syntheticSeekableStream(
+                totalBytes: 256 * 1024,
+                failAfterReads: $failAfterReads,
+            );
+            $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $fixture['stream']));
+            $binary = BinaryContent::fromResponse($raw);
 
-        $error = self::thrown(static fn () => $binary->saveTo($target));
+            $error = self::thrown(static fn () => $binary->saveTo($target));
 
-        self::assertInstanceOf(\RuntimeException::class, $error);
-        self::assertSame('mid-stream read failure', $error->getMessage());
-        self::assertSame('original-destination-bytes', file_get_contents($target));
+            self::assertInstanceOf(\RuntimeException::class, $error);
+            self::assertSame('mid-stream read failure', $error->getMessage());
+            self::assertCount($failAfterReads + 1, ($fixture['readLengths'])());
+            self::assertSame('original-destination-bytes', file_get_contents($target));
+            if ('/' === \DIRECTORY_SEPARATOR) {
+                clearstatcache(true, $target);
+                $perms = fileperms($target);
+                self::assertIsInt($perms);
+                self::assertSame(0640, $perms & 0777);
+            }
+            self::assertFalse($raw->hasCachedBody());
+            self::assertSame(['.', '..', 'existing.bin'], scandir($this->dir));
+        }
+    }
+
+    public function testSaveToPreservesHardLinksInodeAndFileMode(): void
+    {
+        $primary = $this->tempFile('hardlink-a.bin', 'original-hardlink-bytes');
         if ('/' === \DIRECTORY_SEPARATOR) {
-            clearstatcache(true, $target);
-            $perms = fileperms($target);
+            self::assertTrue(chmod($primary, 0640));
+        }
+        $hardLink = $this->dir . '/hardlink-b.bin';
+        self::assertTrue(link($primary, $hardLink));
+        clearstatcache(true, $primary);
+        clearstatcache(true, $hardLink);
+        $inodeBefore = fileinode($primary);
+        self::assertIsInt($inodeBefore);
+        self::assertSame($inodeBefore, fileinode($hardLink));
+
+        // Throwing on the second read leaves both hard-linked names untouched.
+        $failingFixture = self::syntheticSeekableStream(totalBytes: 256 * 1024, failAfterReads: 1);
+        $failingRaw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $failingFixture['stream']));
+        $failingError = self::thrown(static fn () => BinaryContent::fromResponse($failingRaw)->saveTo($primary));
+        self::assertInstanceOf(\RuntimeException::class, $failingError);
+        self::assertSame('mid-stream read failure', $failingError->getMessage());
+        self::assertSame('original-hardlink-bytes', file_get_contents($primary));
+        self::assertSame('original-hardlink-bytes', file_get_contents($hardLink));
+
+        // Writing in place keeps the inode, updates both hard links, and preserves file mode.
+        $size = 150 * 1024 + 29;
+        $expectedHash = self::syntheticStreamHash($size);
+        $fixture = self::syntheticSeekableStream(totalBytes: $size);
+        $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $fixture['stream']));
+        BinaryContent::fromResponse($raw)->saveTo($primary);
+
+        clearstatcache(true, $primary);
+        clearstatcache(true, $hardLink);
+        self::assertSame(0, ($fixture['getContentsCalls'])());
+        self::assertFalse($raw->hasCachedBody());
+        self::assertSame($expectedHash, hash_file('sha256', $primary));
+        self::assertSame($expectedHash, hash_file('sha256', $hardLink));
+        self::assertSame($inodeBefore, fileinode($primary));
+        self::assertSame($inodeBefore, fileinode($hardLink));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            $perms = fileperms($primary);
             self::assertIsInt($perms);
             self::assertSame(0640, $perms & 0777);
         }
-        self::assertFalse($raw->hasCachedBody());
-        self::assertSame(['.', '..', 'existing.bin'], scandir($this->dir));
+
+        // Overwriting a writable file inside a non-writable directory succeeds in place.
+        if ('/' === \DIRECTORY_SEPARATOR && (!\function_exists('posix_geteuid') || 0 !== posix_geteuid())) {
+            $lockedDir = $this->dir . '/locked-dir';
+            self::assertTrue(mkdir($lockedDir));
+            $lockedFile = $lockedDir . '/target.bin';
+            self::assertNotFalse(file_put_contents($lockedFile, 'before'));
+            self::assertTrue(chmod($lockedFile, 0640));
+            self::assertTrue(chmod($lockedDir, 0555));
+
+            try {
+                $lockedRaw = new RawResponse(new Response(200, [], self::syntheticSeekableStream(80 * 1024)['stream']));
+                BinaryContent::fromResponse($lockedRaw)->saveTo($lockedFile);
+                self::assertSame(self::syntheticStreamHash(80 * 1024), hash_file('sha256', $lockedFile));
+                clearstatcache(true, $lockedFile);
+                $lockedPerms = fileperms($lockedFile);
+                self::assertIsInt($lockedPerms);
+                self::assertSame(0640, $lockedPerms & 0777);
+            } finally {
+                chmod($lockedDir, 0700);
+            }
+        }
     }
 
     public function testSaveToThrowsOnEmptyReadBeforeEofAndPreservesExistingDestination(): void
@@ -783,6 +854,9 @@ final class FilesAndBinaryTest extends TestCase
         }
 
         gc_collect_cycles();
+        if (\function_exists('memory_reset_peak_usage')) {
+            memory_reset_peak_usage();
+        }
         $peakBefore = memory_get_peak_usage(false);
         $retainedBefore = memory_get_usage(false);
 
@@ -832,7 +906,7 @@ final class FilesAndBinaryTest extends TestCase
         $emptyBinary->saveTo($emptyTarget);
         self::assertSame('', file_get_contents($emptyTarget));
 
-        // Character devices such as /dev/null stream directly without attempting rename().
+        // Character devices such as /dev/null work through the same write path.
         if ('/' === \DIRECTORY_SEPARATOR && file_exists('/dev/null')) {
             $devNullBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], self::syntheticSeekableStream(1024)['stream'])));
             $devNullBinary->saveTo('/dev/null');
@@ -968,6 +1042,8 @@ final class FilesAndBinaryTest extends TestCase
         $wrapper = new class {
             public static string $buffer = '';
 
+            public static int $openCalls = 0;
+
             public static int $writeCalls = 0;
 
             public static int $closeCalls = 0;
@@ -983,9 +1059,10 @@ final class FilesAndBinaryTest extends TestCase
             /** @var resource|null */
             public $context;
 
-            public static function reset(): void
+            public static function reset(string $initialBuffer = ''): void
             {
-                self::$buffer = '';
+                self::$buffer = $initialBuffer;
+                self::$openCalls = 0;
                 self::$writeCalls = 0;
                 self::$closeCalls = 0;
                 self::$failOpen = false;
@@ -995,9 +1072,16 @@ final class FilesAndBinaryTest extends TestCase
 
             public function stream_open(string $path, string $mode, int $options, ?string &$openedPath): bool
             {
+                ++self::$openCalls;
                 $this->pauseNext = false;
+                if (self::$failOpen) {
+                    return false;
+                }
+                if (str_starts_with($mode, 'w')) {
+                    self::$buffer = '';
+                }
 
-                return !self::$failOpen;
+                return true;
             }
 
             public function stream_write(string $data): int
@@ -1007,7 +1091,7 @@ final class FilesAndBinaryTest extends TestCase
                     return 0;
                 }
                 // Return 0 immediately after a short write so PHP's fwrite() returns a true
-                // partial byte count back to BinaryContent::copyStreamToHandle().
+                // partial byte count back to BinaryContent::writeAll().
                 if ($this->pauseNext) {
                     $this->pauseNext = false;
 
@@ -1030,10 +1114,25 @@ final class FilesAndBinaryTest extends TestCase
         self::assertTrue(stream_wrapper_register($scheme, $wrapperClass));
 
         try {
-            // Partial writes across multiple 64 KiB chunks preserve exact bytes and close handle.
-            $wrapperClass::reset();
+            // A source that throws on the second read never opens the truncating wrapper and leaves its old content untouched.
+            $wrapperClass::reset('existing-wrapper-bytes');
+            $failingFixture = self::syntheticSeekableStream(totalBytes: 256 * 1024, failAfterReads: 1);
+            $failingRaw = new RawResponse(new Response(200, [], $failingFixture['stream']));
+            $midStreamError = self::thrown(static fn () => BinaryContent::fromResponse($failingRaw)->saveTo($scheme . '://truncating.bin'));
+            self::assertInstanceOf(\RuntimeException::class, $midStreamError);
+            self::assertSame('mid-stream read failure', $midStreamError->getMessage());
+            self::assertCount(2, ($failingFixture['readLengths'])());
+            self::assertSame(0, $wrapperClass::$openCalls, 'truncating destination is not opened before source finishes');
+            self::assertSame(0, $wrapperClass::$writeCalls);
+            self::assertSame(0, $wrapperClass::$closeCalls);
+            self::assertSame('existing-wrapper-bytes', $wrapperClass::$buffer);
+            self::assertFalse($failingRaw->hasCachedBody());
+
+            // Partial writes across multiple 64 KiB chunks truncate and replace old content, preserve exact bytes, and close handle.
+            $wrapperClass::reset('existing-wrapper-bytes');
             $binary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], Utils::streamFor($payload))));
             $binary->saveTo($scheme . '://partial.bin');
+            self::assertSame(1, $wrapperClass::$openCalls);
             self::assertSame($payload, $wrapperClass::$buffer);
             self::assertGreaterThan(100, $wrapperClass::$writeCalls);
             self::assertSame(1, $wrapperClass::$closeCalls);

@@ -13,8 +13,6 @@ final class BinaryContent
 {
     private const SAVE_CHUNK_SIZE = 65536;
 
-    private const MAX_SYMLINK_DEPTH = 40;
-
     public function __construct(
         private readonly RawResponse $rawResponse,
     ) {
@@ -81,16 +79,11 @@ final class BinaryContent
      */
     public function saveTo(string $path): void
     {
-        if (!$this->rawResponse->hasCachedBody()) {
-            $stream = $this->rawResponse->psrResponse->getBody();
-            if ($stream->isSeekable()) {
-                self::saveStreamTo($stream, $path);
-
-                return;
-            }
-        }
-
-        if (false === @file_put_contents($path, $this->contents())) {
+        $stream = $this->rawResponse->hasCachedBody() ? null : $this->rawResponse->psrResponse->getBody();
+        $ok = '' !== $path && (null !== $stream && $stream->isSeekable()
+            ? self::saveStreamTo($stream, $path)
+            : false !== @file_put_contents($path, $this->contents()));
+        if (!$ok) {
             throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
         }
     }
@@ -100,262 +93,59 @@ final class BinaryContent
         return $this->rawResponse;
     }
 
-    private static function saveStreamTo(StreamInterface $stream, string $path): void
+    private static function saveStreamTo(StreamInterface $stream, string $path): bool
     {
-        if ('' === $path) {
-            throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+        $temp = @fopen('php://temp/maxmemory:' . self::SAVE_CHUNK_SIZE, 'w+');
+        if (false === $temp) {
+            return false;
         }
-
-        $target = self::resolveLocalTarget($path);
-        if (null === $target) {
-            self::saveStreamDirect($stream, $path);
-
-            return;
-        }
-
-        [$wrapperPrefix, $localPath] = $target;
-        if ('' === $localPath) {
-            throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
-        }
-
-        $localPath = self::resolveSymlinkTarget($localPath, $path);
-        clearstatcache(true, $localPath);
-
-        if (is_dir($localPath) || (file_exists($localPath) && !is_writable($localPath))) {
-            throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
-        }
-
-        if (file_exists($localPath) && !is_file($localPath)) {
-            self::saveStreamDirect($stream, $path);
-
-            return;
-        }
-
-        $existingPerms = is_file($localPath) ? @fileperms($localPath) : false;
-        [$stagingPath, $handle] = self::openStagingFile($localPath, $path);
-        $closed = false;
-        $committed = false;
-
+        $dest = false;
         try {
-            if ('' !== $wrapperPrefix) {
-                if (false !== $existingPerms) {
-                    @chmod($stagingPath, ($existingPerms & 0777) | 0200);
+            $stream->rewind();
+            while (!$stream->eof()) {
+                $chunk = $stream->read(self::SAVE_CHUNK_SIZE);
+                if ('' === $chunk) {
+                    break;
                 }
-                $closed = true;
-                @fclose($handle);
-                $wrappedHandle = @fopen($wrapperPrefix . $stagingPath, 'w');
-                if (false === $wrappedHandle) {
-                    throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+                if (!self::writeAll($temp, $chunk)) {
+                    return false;
                 }
-                $handle = $wrappedHandle;
-                $closed = false;
             }
-
-            if (false !== $existingPerms) {
-                @chmod($stagingPath, $existingPerms & 0777);
-            }
-
-            self::copyStreamToHandle($stream, $handle, $path);
-            $closed = true;
-            if (false === @fclose($handle)) {
-                throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
-            }
-
-            if (false === @rename($stagingPath, $localPath)) {
-                throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
-            }
-            $committed = true;
-        } finally {
-            if (!$closed) {
-                @fclose($handle);
-            }
-            if (!$committed) {
-                @unlink($stagingPath);
-            }
-        }
-    }
-
-    /**
-     * Resolves a plain path or a local filesystem URI/wrapper (`file://`,
-     * `php://filter/.../resource=`, `compress.zlib://`, `compress.bzip2://`)
-     * into its wrapper prefix and local filesystem path, or null for non-local
-     * stream wrappers.
-     *
-     * @return array{string, string}|null
-     */
-    private static function resolveLocalTarget(string $path): ?array
-    {
-        $prefix = '';
-        $current = $path;
-
-        while (true) {
-            if (1 === preg_match('/^((?i:php:\/\/filter\/)(?:.*?\/)?resource=)(.*)$/s', $current, $match)) {
-                $prefix .= $match[1];
-                $current = $match[2];
-                continue;
-            }
-
-            if (1 === preg_match('/^(compress\.(?:zlib|bzip2):\/\/)(.*)$/is', $current, $match)) {
-                $prefix .= $match[1];
-                $current = $match[2];
-                continue;
-            }
-
-            if (1 === preg_match('/^file:\/\/(.*)$/is', $current, $match)) {
-                $local = self::resolveFileSchemePath($match[1]);
-                if (null === $local) {
-                    return null;
-                }
-
-                return [$prefix, $local];
-            }
-
-            if (1 === preg_match('/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//', $current)) {
-                return null;
-            }
-
-            return [$prefix, $current];
-        }
-    }
-
-    private static function resolveFileSchemePath(string $rest): ?string
-    {
-        if (1 === preg_match('/^localhost(\/.*)$/is', $rest, $match)) {
-            $rest = $match[1];
-        }
-
-        if ('\\' === \DIRECTORY_SEPARATOR) {
-            if (1 === preg_match('/^\/([a-zA-Z]:[\/\\\\].*)$/s', $rest, $match)) {
-                return $match[1];
-            }
-            if (1 === preg_match('/^[a-zA-Z]:[\/\\\\]/', $rest) || str_starts_with($rest, '/')) {
-                return $rest;
-            }
-
-            return null;
-        }
-
-        return str_starts_with($rest, '/') ? $rest : null;
-    }
-
-    private static function resolveSymlinkTarget(string $localPath, string $displayPath): string
-    {
-        $current = $localPath;
-
-        for ($depth = 0; $depth < self::MAX_SYMLINK_DEPTH; ++$depth) {
-            clearstatcache(true, $current);
-            if (!is_link($current)) {
-                return $current;
-            }
-
-            $resolved = realpath($current);
-            if (false !== $resolved) {
-                return $resolved;
-            }
-
-            $linkTarget = @readlink($current);
-            if (false === $linkTarget) {
-                throw new \RuntimeException(\sprintf('Could not write "%s".', $displayPath));
-            }
-
-            if (self::isAbsolutePath($linkTarget)) {
-                $current = $linkTarget;
-            } else {
-                $parent = \dirname($current);
-                $realParent = realpath($parent);
-                $base = false !== $realParent ? $realParent : $parent;
-                $separator = str_ends_with($base, '/') || str_ends_with($base, '\\') ? '' : \DIRECTORY_SEPARATOR;
-                $current = $base . $separator . $linkTarget;
-            }
-        }
-
-        throw new \RuntimeException(\sprintf('Could not write "%s".', $displayPath));
-    }
-
-    private static function isAbsolutePath(string $path): bool
-    {
-        if (str_starts_with($path, '/')) {
-            return true;
-        }
-
-        return '\\' === \DIRECTORY_SEPARATOR
-            && (str_starts_with($path, '\\') || 1 === preg_match('/^[a-zA-Z]:[\/\\\\]/', $path));
-    }
-
-    private static function saveStreamDirect(StreamInterface $stream, string $path): void
-    {
-        $handle = @fopen($path, 'w');
-        if (false === $handle) {
-            throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
-        }
-
-        $closed = false;
-
-        try {
-            self::copyStreamToHandle($stream, $handle, $path);
-            $closed = true;
-            if (false === @fclose($handle)) {
-                throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
-            }
-        } finally {
-            if (!$closed) {
-                @fclose($handle);
-            }
-        }
-    }
-
-    /**
-     * @return array{string, resource}
-     */
-    private static function openStagingFile(string $localPath, string $displayPath): array
-    {
-        $directory = \dirname($localPath);
-        $separator = str_ends_with($directory, '/') || str_ends_with($directory, '\\') ? '' : \DIRECTORY_SEPARATOR;
-        $prefix = $directory . $separator . '.didit-download-';
-
-        for ($attempt = 0; $attempt < 8; ++$attempt) {
-            $candidate = $prefix . bin2hex(random_bytes(8)) . '.tmp';
-            $handle = @fopen($candidate, 'x');
-            if (false !== $handle) {
-                return [$candidate, $handle];
-            }
-            if (!file_exists($candidate)) {
-                break;
-            }
-        }
-
-        throw new \RuntimeException(\sprintf('Could not write "%s".', $displayPath));
-    }
-
-    /**
-     * @param resource $handle
-     */
-    private static function copyStreamToHandle(StreamInterface $stream, mixed $handle, string $path): void
-    {
-        $stream->rewind();
-
-        $expectEof = false;
-        while (!$stream->eof()) {
-            if ($expectEof) {
+            if (!$stream->eof()) {
                 throw new \RuntimeException(\sprintf('Could not read response stream while writing "%s".', $path));
             }
-
-            $chunk = $stream->read(self::SAVE_CHUNK_SIZE);
-            if ('' === $chunk) {
-                $expectEof = true;
-                continue;
+            $dest = rewind($temp) ? @fopen($path, 'w') : false;
+            if (false === $dest) {
+                return false;
             }
-
-            $length = \strlen($chunk);
-            $offset = 0;
-            while ($offset < $length) {
-                $slice = 0 === $offset ? $chunk : substr($chunk, $offset);
-                $written = @fwrite($handle, $slice);
-                if (false === $written || 0 === $written) {
-                    throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+            while (!feof($temp)) {
+                $chunk = fread($temp, self::SAVE_CHUNK_SIZE);
+                if (false === $chunk || !self::writeAll($dest, $chunk)) {
+                    return false;
                 }
-                $offset += $written;
+            }
+            $handle = $dest;
+            $dest = false;
+
+            return @fclose($handle);
+        } finally {
+            if (false !== $dest) {
+                @fclose($dest);
+            }
+            @fclose($temp);
+        }
+    }
+
+    /** @param resource $handle */
+    private static function writeAll(mixed $handle, string $chunk): bool
+    {
+        for ($offset = 0, $length = \strlen($chunk); $offset < $length; $offset += $written) {
+            $written = @fwrite($handle, 0 === $offset ? $chunk : substr($chunk, $offset));
+            if (false === $written || 0 === $written) {
+                return false;
             }
         }
+
+        return true;
     }
 }
