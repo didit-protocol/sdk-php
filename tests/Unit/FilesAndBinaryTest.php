@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace Didit\Tests\Unit;
 
+use Didit\Core\BinaryContent;
 use Didit\Core\Multipart;
+use Didit\Core\RawResponse;
 use Didit\Exception\NotFoundException;
 use Didit\File;
 use Didit\Tests\Support\Http;
 use Didit\Tests\Support\TestClient;
+use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\StreamInterface;
 
 /**
  * Multipart uploads, binary responses and 204 results (DESIGN section 8).
@@ -346,6 +350,360 @@ final class FilesAndBinaryTest extends TestCase
         self::assertSame($pdf, file_get_contents($target));
     }
 
+    public function testSaveToPreservesExistingDestinationWhenUncachedSeekableStreamThrowsMidway(): void
+    {
+        $target = $this->tempFile('existing.bin', 'original-destination-bytes');
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertTrue(chmod($target, 0640));
+        }
+
+        $fixture = self::syntheticSeekableStream(
+            totalBytes: 256 * 1024,
+            failAfterReads: 2,
+        );
+        $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $fixture['stream']));
+        $binary = BinaryContent::fromResponse($raw);
+
+        $error = self::thrown(static fn () => $binary->saveTo($target));
+
+        self::assertInstanceOf(\RuntimeException::class, $error);
+        self::assertSame('mid-stream read failure', $error->getMessage());
+        self::assertSame('original-destination-bytes', file_get_contents($target));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            clearstatcache(true, $target);
+            $perms = fileperms($target);
+            self::assertIsInt($perms);
+            self::assertSame(0640, $perms & 0777);
+        }
+        self::assertFalse($raw->hasCachedBody());
+        self::assertSame(['.', '..', 'existing.bin'], scandir($this->dir));
+    }
+
+    public function testSaveToStreamsUncachedSeekableBodyInBoundedChunksAndAllowsSubsequentReads(): void
+    {
+        $totalBytes = 8 * 1024 * 1024; // 8 MiB
+        $fixture = self::syntheticSeekableStream(totalBytes: $totalBytes);
+        // Advance the stream partway so saveTo must rewind it first.
+        $fixture['stream']->read(17);
+        ($fixture['resetReads'])();
+
+        $raw = new RawResponse(new Response(200, ['Content-Type' => 'application/octet-stream'], $fixture['stream']));
+        $binary = BinaryContent::fromResponse($raw);
+
+        $target = $this->tempFile('replace.bin', 'old-bytes');
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertTrue(chmod($target, 0640));
+        }
+
+        gc_collect_cycles();
+        $peakBefore = memory_get_peak_usage(false);
+        $retainedBefore = memory_get_usage(false);
+
+        $binary->saveTo($target);
+
+        $peakIncrease = memory_get_peak_usage(false) - $peakBefore;
+        $retainedIncrease = memory_get_usage(false) - $retainedBefore;
+
+        $readLengths = ($fixture['readLengths'])();
+        self::assertSame(0, ($fixture['getContentsCalls'])(), 'uncached seekable saveTo must not buffer via getContents()');
+        self::assertFalse($raw->hasCachedBody(), 'uncached seekable saveTo must not retain body string');
+        self::assertNotEmpty($readLengths);
+        self::assertSame([65536], array_values(array_unique($readLengths)), 'reads in 64 KiB chunks');
+        self::assertLessThan(1024 * 1024, $peakIncrease, '8 MiB save stays well below 1 MiB peak memory growth');
+        self::assertLessThan(1024 * 1024, $retainedIncrease, '8 MiB save retains no full-body string');
+        self::assertSame($totalBytes, filesize($target));
+        self::assertSame(self::syntheticStreamHash($totalBytes), hash_file('sha256', $target));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            clearstatcache(true, $target);
+            $perms = fileperms($target);
+            self::assertIsInt($perms);
+            self::assertSame(0640, $perms & 0777, 'existing file permissions are preserved');
+        }
+
+        // Subsequent reads on the same BinaryContent still work (saveTo, stream, contents).
+        $smallSize = 150 * 1024 + 37;
+        $smallStream = self::syntheticSeekableStream(totalBytes: $smallSize)['stream'];
+        $smallRaw = new RawResponse(new Response(200, ['Content-Type' => 'application/pdf'], $smallStream));
+        $smallBinary = BinaryContent::fromResponse($smallRaw);
+
+        $firstCopy = $this->dir . '/first.bin';
+        $secondCopy = $this->dir . '/second.bin';
+        $smallBinary->saveTo($firstCopy);
+        $smallBinary->saveTo($secondCopy);
+
+        $expectedHash = self::syntheticStreamHash($smallSize);
+        self::assertFalse($smallRaw->hasCachedBody());
+        self::assertSame($expectedHash, hash_file('sha256', $firstCopy));
+        self::assertSame($expectedHash, hash_file('sha256', $secondCopy));
+        self::assertSame($expectedHash, hash('sha256', $smallBinary->stream()->getContents()));
+        self::assertSame($expectedHash, hash('sha256', $smallBinary->contents()));
+        self::assertTrue($smallRaw->hasCachedBody());
+
+        // Empty uncached seekable stream produces a 0-byte file.
+        $emptyBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], self::syntheticSeekableStream(0)['stream'])));
+        $emptyTarget = $this->dir . '/empty.bin';
+        $emptyBinary->saveTo($emptyTarget);
+        self::assertSame('', file_get_contents($emptyTarget));
+
+        // Character devices such as /dev/null stream directly without attempting rename().
+        if ('/' === \DIRECTORY_SEPARATOR && file_exists('/dev/null')) {
+            $devNullBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], self::syntheticSeekableStream(1024)['stream'])));
+            $devNullBinary->saveTo('/dev/null');
+            self::assertFalse($devNullBinary->rawResponse()->hasCachedBody());
+        }
+    }
+
+    public function testSaveToPreservesCachedBodyAndNonSeekableBehavior(): void
+    {
+        $payload = random_bytes(140 * 1024 + 19);
+
+        // Cached body: saveTo writes the cached string without touching the stream again.
+        $cachedFixture = self::syntheticSeekableStream(totalBytes: 1024);
+        $cachedRaw = new RawResponse(new Response(200, [], $cachedFixture['stream']));
+        $cachedBinary = BinaryContent::fromResponse($cachedRaw);
+        $expectedCached = $cachedBinary->contents();
+        self::assertTrue($cachedRaw->hasCachedBody());
+        self::assertSame(1, ($cachedFixture['getContentsCalls'])());
+        ($cachedFixture['resetReads'])();
+
+        $cachedTarget = $this->dir . '/cached.bin';
+        $cachedBinary->saveTo($cachedTarget);
+        self::assertSame($expectedCached, file_get_contents($cachedTarget));
+        self::assertSame([], ($cachedFixture['readLengths'])(), 'cached saveTo does not re-read the stream');
+        self::assertSame(1, ($cachedFixture['getContentsCalls'])());
+
+        // Non-seekable stream: saveTo buffers via RawResponse::body() so repeated reads succeed.
+        $nonSeekable = new class($payload) implements StreamInterface {
+            private int $offset = 0;
+
+            public function __construct(private readonly string $data)
+            {
+            }
+
+            public function __toString(): string
+            {
+                return $this->getContents();
+            }
+
+            public function close(): void
+            {
+            }
+
+            public function detach()
+            {
+                return null;
+            }
+
+            public function getSize(): ?int
+            {
+                return null;
+            }
+
+            public function tell(): int
+            {
+                return $this->offset;
+            }
+
+            public function eof(): bool
+            {
+                return $this->offset >= \strlen($this->data);
+            }
+
+            public function isSeekable(): bool
+            {
+                return false;
+            }
+
+            public function seek(int $offset, int $whence = \SEEK_SET): void
+            {
+                throw new \RuntimeException('Stream is not seekable.');
+            }
+
+            public function rewind(): void
+            {
+                throw new \RuntimeException('Stream is not seekable.');
+            }
+
+            public function isWritable(): bool
+            {
+                return false;
+            }
+
+            public function write(string $string): int
+            {
+                throw new \RuntimeException('Stream is not writable.');
+            }
+
+            public function isReadable(): bool
+            {
+                return true;
+            }
+
+            public function read(int $length): string
+            {
+                $chunk = substr($this->data, $this->offset, $length);
+                $this->offset += \strlen($chunk);
+
+                return $chunk;
+            }
+
+            public function getContents(): string
+            {
+                $rest = substr($this->data, $this->offset);
+                $this->offset = \strlen($this->data);
+
+                return $rest;
+            }
+
+            public function getMetadata(?string $key = null)
+            {
+                return null === $key ? [] : null;
+            }
+        };
+
+        $nonSeekableRaw = new RawResponse(new Response(200, [], $nonSeekable));
+        $nonSeekableBinary = BinaryContent::fromResponse($nonSeekableRaw);
+
+        $firstNonSeekable = $this->dir . '/non-seekable-1.bin';
+        $secondNonSeekable = $this->dir . '/non-seekable-2.bin';
+        $nonSeekableBinary->saveTo($firstNonSeekable);
+        self::assertTrue($nonSeekableRaw->hasCachedBody());
+        self::assertSame($payload, file_get_contents($firstNonSeekable));
+        self::assertSame($payload, $nonSeekableBinary->contents());
+        $nonSeekableBinary->saveTo($secondNonSeekable);
+        self::assertSame($payload, file_get_contents($secondNonSeekable));
+    }
+
+    public function testSaveToHandlesPartialWritesAndWriteFailuresAndClosesHandleInFinally(): void
+    {
+        $payload = random_bytes(140 * 1024 + 513);
+        $scheme = 'didittestwrite';
+        $wrapper = new class {
+            public static string $buffer = '';
+
+            public static int $writeCalls = 0;
+
+            public static int $closeCalls = 0;
+
+            public static bool $failOpen = false;
+
+            public static bool $failWrite = false;
+
+            public static int $partialChunkLimit = 1000;
+
+            private bool $pauseNext = false;
+
+            /** @var resource|null */
+            public $context;
+
+            public static function reset(): void
+            {
+                self::$buffer = '';
+                self::$writeCalls = 0;
+                self::$closeCalls = 0;
+                self::$failOpen = false;
+                self::$failWrite = false;
+                self::$partialChunkLimit = 1000;
+            }
+
+            public function stream_open(string $path, string $mode, int $options, ?string &$openedPath): bool
+            {
+                $this->pauseNext = false;
+
+                return !self::$failOpen;
+            }
+
+            public function stream_write(string $data): int
+            {
+                ++self::$writeCalls;
+                if (self::$failWrite) {
+                    return 0;
+                }
+                // Return 0 immediately after a short write so PHP's fwrite() returns a true
+                // partial byte count back to BinaryContent::copyStreamToHandle().
+                if ($this->pauseNext) {
+                    $this->pauseNext = false;
+
+                    return 0;
+                }
+                $accepted = min(self::$partialChunkLimit, \strlen($data));
+                self::$buffer .= substr($data, 0, $accepted);
+                $this->pauseNext = $accepted < \strlen($data);
+
+                return $accepted;
+            }
+
+            public function stream_close(): void
+            {
+                ++self::$closeCalls;
+            }
+        };
+
+        $wrapperClass = $wrapper::class;
+        self::assertTrue(stream_wrapper_register($scheme, $wrapperClass));
+
+        try {
+            // Partial writes across multiple 64 KiB chunks preserve exact bytes and close handle.
+            $wrapperClass::reset();
+            $binary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], Utils::streamFor($payload))));
+            $binary->saveTo($scheme . '://partial.bin');
+            self::assertSame($payload, $wrapperClass::$buffer);
+            self::assertGreaterThan(100, $wrapperClass::$writeCalls);
+            self::assertSame(1, $wrapperClass::$closeCalls);
+
+            // fwrite returning 0 throws RuntimeException and still closes the destination handle.
+            $wrapperClass::reset();
+            $wrapperClass::$failWrite = true;
+            $writeError = self::thrown(static fn () => $binary->saveTo($scheme . '://fail-write.bin'));
+            self::assertInstanceOf(\RuntimeException::class, $writeError);
+            self::assertStringContainsString('Could not write', $writeError->getMessage());
+            self::assertSame(1, $wrapperClass::$closeCalls, 'destination handle is closed in finally on write failure');
+
+            // fopen failure on stream URI throws RuntimeException.
+            $wrapperClass::reset();
+            $wrapperClass::$failOpen = true;
+            $openError = self::thrown(static fn () => $binary->saveTo($scheme . '://fail-open.bin'));
+            self::assertInstanceOf(\RuntimeException::class, $openError);
+            self::assertStringContainsString('Could not write', $openError->getMessage());
+            self::assertSame(0, $wrapperClass::$closeCalls);
+        } finally {
+            stream_wrapper_unregister($scheme);
+        }
+
+        // Local filesystem write failures.
+        $localBinary = BinaryContent::fromResponse(new RawResponse(new Response(200, [], Utils::streamFor('bytes'))));
+
+        foreach (['', $this->dir, $this->dir . '/missing-parent/out.bin'] as $badPath) {
+            $error = self::thrown(static fn () => $localBinary->saveTo($badPath));
+            self::assertInstanceOf(\RuntimeException::class, $error);
+            self::assertSame(\sprintf('Could not write "%s".', $badPath), $error->getMessage());
+        }
+
+        // Existing read-only file cannot be overwritten and survives intact.
+        $readOnly = $this->tempFile('readonly.bin', 'keep-me');
+        self::assertTrue(chmod($readOnly, 0444));
+
+        try {
+            clearstatcache(true, $readOnly);
+            if (!is_writable($readOnly)) {
+                $roError = self::thrown(static fn () => $localBinary->saveTo($readOnly));
+                self::assertInstanceOf(\RuntimeException::class, $roError);
+                self::assertSame(\sprintf('Could not write "%s".', $readOnly), $roError->getMessage());
+                self::assertSame('keep-me', file_get_contents($readOnly));
+            }
+        } finally {
+            chmod($readOnly, 0644);
+        }
+
+        // Cached body write failure also throws RuntimeException cleanly.
+        $cachedError = self::thrown(function () use ($localBinary): void {
+            $localBinary->contents();
+            $localBinary->saveTo($this->dir . '/missing-parent/cached.bin');
+        });
+        self::assertInstanceOf(\RuntimeException::class, $cachedError);
+        self::assertStringContainsString('Could not write', $cachedError->getMessage());
+    }
+
     public function testBinaryFileNameFromContentDisposition(): void
     {
         $this->support->http->queue(200, 'a', ['Content-Type' => 'text/csv', 'Content-Disposition' => "attachment; filename*=UTF-8''r%C3%A9port%20final.csv"]);
@@ -423,5 +781,175 @@ final class FilesAndBinaryTest extends TestCase
         self::assertSame(1, preg_match('#^multipart/form-data; boundary=(didit-[0-9a-f]{32})$#', $request->getHeaderLine('Content-Type'), $match));
 
         return $match[1];
+    }
+
+    /**
+     * @return array{
+     *     stream: StreamInterface,
+     *     readLengths: \Closure(): list<int>,
+     *     getContentsCalls: \Closure(): int,
+     *     resetReads: \Closure(): void,
+     * }
+     */
+    private static function syntheticSeekableStream(
+        int $totalBytes,
+        ?int $failAfterReads = null,
+    ): array {
+        $pattern = implode('', array_map('chr', range(0, 255)));
+
+        $stream = new class($totalBytes, $failAfterReads, $pattern) implements StreamInterface {
+            private int $offset = 0;
+
+            private int $reads = 0;
+
+            /** @var list<int> */
+            public array $readLengths = [];
+
+            public int $getContentsCalls = 0;
+
+            public function __construct(
+                private readonly int $totalBytes,
+                private readonly ?int $failAfterReads,
+                private readonly string $pattern,
+            ) {
+            }
+
+            public function __toString(): string
+            {
+                $this->rewind();
+
+                return $this->getContents();
+            }
+
+            public function close(): void
+            {
+            }
+
+            public function detach()
+            {
+                return null;
+            }
+
+            public function getSize(): int
+            {
+                return $this->totalBytes;
+            }
+
+            public function tell(): int
+            {
+                return $this->offset;
+            }
+
+            public function eof(): bool
+            {
+                return $this->offset >= $this->totalBytes;
+            }
+
+            public function isSeekable(): bool
+            {
+                return true;
+            }
+
+            public function seek(int $offset, int $whence = \SEEK_SET): void
+            {
+                $target = match ($whence) {
+                    \SEEK_CUR => $this->offset + $offset,
+                    \SEEK_END => $this->totalBytes + $offset,
+                    default => $offset,
+                };
+                if ($target < 0 || $target > $this->totalBytes) {
+                    throw new \RuntimeException('Seek out of bounds.');
+                }
+                $this->offset = $target;
+            }
+
+            public function rewind(): void
+            {
+                $this->offset = 0;
+                $this->reads = 0;
+            }
+
+            public function isWritable(): bool
+            {
+                return false;
+            }
+
+            public function write(string $string): int
+            {
+                throw new \RuntimeException('Stream is not writable.');
+            }
+
+            public function isReadable(): bool
+            {
+                return true;
+            }
+
+            public function read(int $length): string
+            {
+                $this->readLengths[] = $length;
+                if (null !== $this->failAfterReads && $this->reads >= $this->failAfterReads) {
+                    throw new \RuntimeException('mid-stream read failure');
+                }
+                ++$this->reads;
+                $remaining = $this->totalBytes - $this->offset;
+                if ($remaining <= 0 || $length <= 0) {
+                    return '';
+                }
+                $take = min($length, $remaining);
+                $chunk = self::slicePattern($this->pattern, $this->offset, $take);
+                $this->offset += $take;
+
+                return $chunk;
+            }
+
+            public function getContents(): string
+            {
+                ++$this->getContentsCalls;
+                $out = '';
+                while (!$this->eof()) {
+                    $out .= $this->read(65536);
+                }
+
+                return $out;
+            }
+
+            public function getMetadata(?string $key = null)
+            {
+                return null === $key ? [] : null;
+            }
+
+            private static function slicePattern(string $pattern, int $offset, int $length): string
+            {
+                $patternLen = \strlen($pattern);
+                $start = $offset % $patternLen;
+                $repeats = intdiv($start + $length + $patternLen - 1, $patternLen);
+
+                return substr(str_repeat($pattern, $repeats), $start, $length);
+            }
+        };
+
+        return [
+            'stream' => $stream,
+            'readLengths' => static fn (): array => $stream->readLengths,
+            'getContentsCalls' => static fn (): int => $stream->getContentsCalls,
+            'resetReads' => static function () use ($stream): void {
+                $stream->readLengths = [];
+            },
+        ];
+    }
+
+    private static function syntheticStreamHash(int $totalBytes): string
+    {
+        $pattern = implode('', array_map('chr', range(0, 255)));
+        $block = str_repeat($pattern, 256); // 64 KiB
+        $ctx = hash_init('sha256');
+        $remaining = $totalBytes;
+        while ($remaining > 0) {
+            $take = min(65536, $remaining);
+            hash_update($ctx, 65536 === $take ? $block : substr($block, 0, $take));
+            $remaining -= $take;
+        }
+
+        return hash_final($ctx);
     }
 }
