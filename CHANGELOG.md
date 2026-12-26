@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.84.1](https://github.com/didit-protocol/sdk-php/compare/v2.84.0...v2.84.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **pagination:** retain current path for query-only links ([#387](https://github.com/didit-protocol/sdk-php/issues/387)) ([b5938ab](https://github.com/didit-protocol/sdk-php/commit/b5938ab2334583df2a7bfb9a551050c09807aca9))
+
 ## [2.84.0](https://github.com/didit-protocol/sdk-php/compare/v2.83.0...v2.84.0) (2026-12-26)
 
 
