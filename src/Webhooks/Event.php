@@ -34,6 +34,7 @@ use Didit\Webhooks\Events\TravelRuleStatusUpdatedEvent;
 use Didit\Webhooks\Events\UnknownEvent;
 use Didit\Webhooks\Events\UserDataUpdatedEvent;
 use Didit\Webhooks\Events\UserStatusUpdatedEvent;
+use Didit\Webhooks\Events\WalletAlertTriggeredEvent;
 use Didit\Webhooks\Events\WorkflowComplianceChangedEvent;
 
 /**
@@ -106,6 +107,7 @@ abstract class Event extends BaseModel
             EventType::TRANSACTION_CREATED => new TransactionCreatedEvent($payload),
             EventType::TRANSACTION_STATUS_UPDATED => new TransactionStatusUpdatedEvent($payload),
             EventType::TRAVEL_RULE_STATUS_UPDATED => new TravelRuleStatusUpdatedEvent($payload),
+            EventType::WALLET_ALERT_TRIGGERED => new WalletAlertTriggeredEvent($payload),
             EventType::WORKFLOW_COMPLIANCE_CHANGED => new WorkflowComplianceChangedEvent($payload),
             EventType::KYB_REGISTRY_SEARCH_RESOLVED => new KybRegistrySearchResolvedEvent($payload),
             EventType::BANK_LINK_COMPLETED => new BankLinkCompletedEvent($payload),
