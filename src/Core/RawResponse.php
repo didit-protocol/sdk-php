@@ -59,6 +59,14 @@ final class RawResponse
     }
 
     /**
+     * @internal
+     */
+    public function hasCachedBody(): bool
+    {
+        return null !== $this->body;
+    }
+
+    /**
      * The response body as a string.
      */
     public function body(): string
