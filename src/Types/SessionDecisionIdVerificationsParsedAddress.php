@@ -37,7 +37,10 @@ final class SessionDecisionIdVerificationsParsedAddress extends BaseModel
     /** The `street_2` field. */
     public readonly ?string $street2;
 
-    /** Whether the address has been verified. */
+    /**
+     * Whether geocoding matched the address. `true` does not confirm the street: a partial match can also
+     * return `true`, with a `street_1` that differs from the address given.
+     */
     public readonly ?bool $isVerified;
 
     /** The `postal_code` field. */

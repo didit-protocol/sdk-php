@@ -83,9 +83,8 @@ final class ProofOfAddressVerifyResponsePoa extends BaseModel
     /**
      * Structured, geocoded breakdown of the document address. `null` when the address could not be parsed.
      * When the address was read in Latin script and a Latin-script name exists for the place, `street_1`,
-     * `street_2`, `city`, `region` and `formatted_address` come in Latin script; `postal_code`, `country`,
-     * coordinates and `raw_results` are unchanged. `formatted_address` and `raw_results` are returned only
-     * when `save_api_request` is `true`.
+     * `street_2`, `city` and `region` come in Latin script; `postal_code`, `country` and
+     * `document_location` are unchanged.
      */
     public readonly ?ProofOfAddressVerifyResponsePoaPoaParsedAddress $poaParsedAddress;
 
