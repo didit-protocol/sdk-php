@@ -79,16 +79,11 @@ final class BinaryContent
      */
     public function saveTo(string $path): void
     {
-        if (!$this->rawResponse->hasCachedBody()) {
-            $stream = $this->rawResponse->psrResponse->getBody();
-            if ($stream->isSeekable()) {
-                self::saveStreamTo($stream, $path);
-
-                return;
-            }
-        }
-
-        if ('' === $path || false === @file_put_contents($path, $this->contents())) {
+        $stream = $this->rawResponse->hasCachedBody() ? null : $this->rawResponse->psrResponse->getBody();
+        $ok = '' !== $path && (null !== $stream && $stream->isSeekable()
+            ? self::saveStreamTo($stream, $path)
+            : false !== @file_put_contents($path, $this->contents()));
+        if (!$ok) {
             throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
         }
     }
@@ -98,11 +93,11 @@ final class BinaryContent
         return $this->rawResponse;
     }
 
-    private static function saveStreamTo(StreamInterface $stream, string $path): void
+    private static function saveStreamTo(StreamInterface $stream, string $path): bool
     {
-        $temp = @fopen('php://temp/maxmemory:' . self::SAVE_CHUNK_SIZE, 'w+b');
+        $temp = @fopen('php://temp/maxmemory:' . self::SAVE_CHUNK_SIZE, 'w+');
         if (false === $temp) {
-            throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+            return false;
         }
         $dest = false;
         try {
@@ -112,30 +107,30 @@ final class BinaryContent
                 if ('' === $chunk) {
                     break;
                 }
-                self::writeAll($temp, $chunk, $path);
+                if (!self::writeAll($temp, $chunk)) {
+                    return false;
+                }
             }
             if (!$stream->eof()) {
                 throw new \RuntimeException(\sprintf('Could not read response stream while writing "%s".', $path));
             }
-            if ('' === $path || !rewind($temp)) {
-                throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+            if (!rewind($temp)) {
+                return false;
             }
-            $dest = @fopen($path, 'wb');
+            $dest = @fopen($path, 'w');
             if (false === $dest) {
-                throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+                return false;
             }
             while (!feof($temp)) {
                 $chunk = fread($temp, self::SAVE_CHUNK_SIZE);
-                if (false === $chunk) {
-                    throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+                if (false === $chunk || !self::writeAll($dest, $chunk)) {
+                    return false;
                 }
-                self::writeAll($dest, $chunk, $path);
             }
             $handle = $dest;
             $dest = false;
-            if (false === @fclose($handle)) {
-                throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
-            }
+
+            return @fclose($handle);
         } finally {
             if (false !== $dest) {
                 @fclose($dest);
@@ -145,13 +140,15 @@ final class BinaryContent
     }
 
     /** @param resource $handle */
-    private static function writeAll(mixed $handle, string $chunk, string $path): void
+    private static function writeAll(mixed $handle, string $chunk): bool
     {
         for ($offset = 0, $length = \strlen($chunk); $offset < $length; $offset += $written) {
             $written = @fwrite($handle, 0 === $offset ? $chunk : substr($chunk, $offset));
             if (false === $written || 0 === $written) {
-                throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+                return false;
             }
         }
+
+        return true;
     }
 }
