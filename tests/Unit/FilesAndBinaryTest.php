@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace Didit\Tests\Unit;
 
+use Didit\Core\BinaryContent;
 use Didit\Core\Multipart;
+use Didit\Core\RawResponse;
 use Didit\Exception\NotFoundException;
 use Didit\File;
 use Didit\Tests\Support\Http;
 use Didit\Tests\Support\TestClient;
+use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\StreamInterface;
 
 /**
  * Multipart uploads, binary responses and 204 results (DESIGN section 8).
