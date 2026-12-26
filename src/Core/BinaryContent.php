@@ -104,30 +104,50 @@ final class BinaryContent
             throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
         }
 
-        if (1 === preg_match('/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//', $path)) {
+        $target = self::resolveLocalTarget($path);
+        if (null === $target) {
             self::saveStreamDirect($stream, $path);
 
             return;
         }
 
-        clearstatcache(true, $path);
-
-        if (is_dir($path) || (file_exists($path) && !is_writable($path))) {
+        [$wrapperPrefix, $localPath] = $target;
+        if ('' === $localPath) {
             throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
         }
 
-        if (file_exists($path) && !is_file($path)) {
+        clearstatcache(true, $localPath);
+
+        if (is_dir($localPath) || (file_exists($localPath) && !is_writable($localPath))) {
+            throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+        }
+
+        if (file_exists($localPath) && !is_file($localPath)) {
             self::saveStreamDirect($stream, $path);
 
             return;
         }
 
-        $existingPerms = is_file($path) ? @fileperms($path) : false;
-        [$stagingPath, $handle] = self::openStagingFile($path);
+        $existingPerms = is_file($localPath) ? @fileperms($localPath) : false;
+        [$stagingPath, $handle] = self::openStagingFile($localPath, $path);
         $closed = false;
         $committed = false;
 
         try {
+            if ('' !== $wrapperPrefix) {
+                if (false !== $existingPerms) {
+                    @chmod($stagingPath, ($existingPerms & 0777) | 0200);
+                }
+                $closed = true;
+                @fclose($handle);
+                $wrappedHandle = @fopen($wrapperPrefix . $stagingPath, 'w');
+                if (false === $wrappedHandle) {
+                    throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+                }
+                $handle = $wrappedHandle;
+                $closed = false;
+            }
+
             if (false !== $existingPerms) {
                 @chmod($stagingPath, $existingPerms & 0777);
             }
@@ -138,7 +158,7 @@ final class BinaryContent
                 throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
             }
 
-            if (false === @rename($stagingPath, $path)) {
+            if (false === @rename($stagingPath, $localPath)) {
                 throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
             }
             $committed = true;
@@ -150,6 +170,69 @@ final class BinaryContent
                 @unlink($stagingPath);
             }
         }
+    }
+
+    /**
+     * Resolves a plain path or a local filesystem URI/wrapper (`file://`,
+     * `php://filter/.../resource=`, `compress.zlib://`, `compress.bzip2://`)
+     * into its wrapper prefix and local filesystem path, or null for non-local
+     * stream wrappers.
+     *
+     * @return array{string, string}|null
+     */
+    private static function resolveLocalTarget(string $path): ?array
+    {
+        $prefix = '';
+        $current = $path;
+
+        while (true) {
+            if (1 === preg_match('/^((?i:php:\/\/filter\/)(?:.*?\/)?resource=)(.*)$/s', $current, $match)) {
+                $prefix .= $match[1];
+                $current = $match[2];
+                continue;
+            }
+
+            if (1 === preg_match('/^(compress\.(?:zlib|bzip2):\/\/)(.*)$/is', $current, $match)) {
+                $prefix .= $match[1];
+                $current = $match[2];
+                continue;
+            }
+
+            if (1 === preg_match('/^file:\/\/(.*)$/is', $current, $match)) {
+                $local = self::resolveFileSchemePath($match[1]);
+                if (null === $local) {
+                    return null;
+                }
+
+                return [$prefix, $local];
+            }
+
+            if (1 === preg_match('/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//', $current)) {
+                return null;
+            }
+
+            return [$prefix, $current];
+        }
+    }
+
+    private static function resolveFileSchemePath(string $rest): ?string
+    {
+        if (1 === preg_match('/^localhost(\/.*)$/is', $rest, $match)) {
+            $rest = $match[1];
+        }
+
+        if ('\\' === \DIRECTORY_SEPARATOR) {
+            if (1 === preg_match('/^\/([a-zA-Z]:[\/\\\\].*)$/s', $rest, $match)) {
+                return $match[1];
+            }
+            if (1 === preg_match('/^[a-zA-Z]:[\/\\\\]/', $rest) || str_starts_with($rest, '/')) {
+                return $rest;
+            }
+
+            return null;
+        }
+
+        return str_starts_with($rest, '/') ? $rest : null;
     }
 
     private static function saveStreamDirect(StreamInterface $stream, string $path): void
@@ -177,9 +260,9 @@ final class BinaryContent
     /**
      * @return array{string, resource}
      */
-    private static function openStagingFile(string $path): array
+    private static function openStagingFile(string $localPath, string $displayPath): array
     {
-        $directory = \dirname($path);
+        $directory = \dirname($localPath);
         $separator = str_ends_with($directory, '/') || str_ends_with($directory, '\\') ? '' : \DIRECTORY_SEPARATOR;
         $prefix = $directory . $separator . '.didit-download-';
 
@@ -194,7 +277,7 @@ final class BinaryContent
             }
         }
 
-        throw new \RuntimeException(\sprintf('Could not write "%s".', $path));
+        throw new \RuntimeException(\sprintf('Could not write "%s".', $displayPath));
     }
 
     /**
