@@ -39,11 +39,7 @@ final class FilesAndBinaryTest extends TestCase
 
     protected function tearDown(): void
     {
-        $files = glob($this->dir . '/*');
-        foreach (false === $files ? [] : $files as $file) {
-            unlink($file);
-        }
-        rmdir($this->dir);
+        self::removeTree($this->dir);
     }
 
     public function testUploadFromAPath(): void
