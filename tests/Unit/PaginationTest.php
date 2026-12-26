@@ -304,6 +304,103 @@ final class PaginationTest extends TestCase
         self::assertSame(['http://localhost:8080/v3/sessions/', 'http://localhost:8080/v3/sessions/?offset=1'], $this->uris());
     }
 
+    public function testQueryOnlyLinkRetainsCurrentCollectionPath(): void
+    {
+        $this->support->http->queueJson(200, self::page(['s1', 's2'], '?offset=2'));
+        $this->support->http->queueJson(200, self::page(['s3'], null));
+
+        $ids = self::ids(iterator_to_array($this->support->client()->sessions->list(['limit' => 2]), false));
+
+        self::assertSame(['s1', 's2', 's3'], $ids);
+        self::assertSame(
+            [
+                self::BASE . '/v3/sessions/?limit=2',
+                self::BASE . '/v3/sessions/?offset=2',
+            ],
+            $this->uris(),
+        );
+    }
+
+    public function testQueryOnlyLinksUnderPrefixedBaseUrlPropagateChangedCollectionPath(): void
+    {
+        $client = $this->support->client(ClientOptions::resolve(apiKey: TestClient::API_KEY, baseUrl: 'http://localhost:8080/didit/'));
+        $this->support->http->queueJson(200, self::page(['s1', 's2'], '/didit/v3/sessions/archive/?offset=2'));
+        $this->support->http->queueJson(200, self::page(['s3', 's4'], '?offset=4'));
+        $this->support->http->queueJson(200, self::page(['s5'], null));
+
+        $ids = self::ids(iterator_to_array($client->sessions->list(['limit' => 2]), false));
+
+        self::assertSame(['s1', 's2', 's3', 's4', 's5'], $ids);
+        self::assertSame(
+            [
+                'http://localhost:8080/didit/v3/sessions/?limit=2',
+                'http://localhost:8080/didit/v3/sessions/archive/?offset=2',
+                'http://localhost:8080/didit/v3/sessions/archive/?offset=4',
+            ],
+            $this->uris(),
+        );
+    }
+
+    public function testQueryOnlyLinkAfterInitialPrefixedRequestRetainsPrefixOnce(): void
+    {
+        $client = $this->support->client(ClientOptions::resolve(apiKey: TestClient::API_KEY, baseUrl: 'http://localhost:8080/didit/'));
+        $this->support->http->queueJson(200, self::page(['s1'], '?offset=2'));
+        $this->support->http->queueJson(200, self::page(['s2'], '?offset=4#top'));
+        $this->support->http->queueJson(200, self::page(['s3'], null));
+
+        $ids = self::ids(iterator_to_array($client->sessions->list(), false));
+
+        self::assertSame(['s1', 's2', 's3'], $ids);
+        self::assertSame(
+            [
+                'http://localhost:8080/didit/v3/sessions/',
+                'http://localhost:8080/didit/v3/sessions/?offset=2',
+                'http://localhost:8080/didit/v3/sessions/?offset=4',
+            ],
+            $this->uris(),
+        );
+    }
+
+    public function testResolveNextUrlHandlesQueryOnlyAndAuthorityLinks(): void
+    {
+        $requester = self::requester();
+        $prefixedBase = 'https://verification.didit.me/didit';
+
+        self::assertSame(
+            ['https://verification.didit.me/didit/v3/sessions/?offset=2', '/didit/v3/sessions/'],
+            $requester->resolveNextUrl('?offset=2', $prefixedBase, '/didit/v3/sessions/'),
+        );
+        self::assertSame(
+            ['https://verification.didit.me/didit/v3/sessions/?offset=2', '/didit/v3/sessions/'],
+            $requester->resolveNextUrl('?offset=2#top', $prefixedBase, '/didit/v3/sessions/'),
+        );
+        self::assertSame(
+            ['https://verification.didit.me/?offset=2', '/'],
+            $requester->resolveNextUrl('https://verification.didit.me?offset=2', $prefixedBase, '/didit/v3/sessions/'),
+        );
+        self::assertSame(
+            ['https://verification.didit.me/?offset=2', '/'],
+            $requester->resolveNextUrl('?offset=2', self::BASE),
+        );
+        self::assertSame(
+            ['https://verification.didit.me/didit?offset=2', '/didit'],
+            $requester->resolveNextUrl('?offset=2', $prefixedBase),
+        );
+
+        foreach ([
+            'https://evil.example.com?offset=2',
+            '//evil.example.com?offset=2',
+            'https://user@verification.didit.me?offset=2',
+        ] as $next) {
+            try {
+                $requester->resolveNextUrl($next, $prefixedBase, '/didit/v3/sessions/');
+                self::fail("{$next} was accepted");
+            } catch (DiditException $e) {
+                self::assertStringContainsString('another origin', $e->getMessage());
+            }
+        }
+    }
+
     public function testPageWithoutFetcherOnlyIteratesItsOwnResults(): void
     {
         $page = new Page([1, 2, 3], 9, 'https://verification.didit.me/v3/sessions/?offset=3', null, ['extra' => true]);
