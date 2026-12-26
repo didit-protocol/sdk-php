@@ -547,7 +547,10 @@ final class FilesAndBinaryTest extends TestCase
         self::assertInstanceOf(\RuntimeException::class, $failingError);
         self::assertSame('mid-stream read failure', $failingError->getMessage());
         self::assertTrue(is_link($link));
-        self::assertSame($relativeTarget, readlink($link));
+        self::assertSame(realpath($target), realpath($link));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertSame($relativeTarget, readlink($link));
+        }
         self::assertSame('stale-report-bytes', file_get_contents($target));
         self::assertFalse($failingRaw->hasCachedBody());
 
@@ -561,7 +564,10 @@ final class FilesAndBinaryTest extends TestCase
         clearstatcache(true, $link);
         clearstatcache(true, $target);
         self::assertTrue(is_link($link), 'symlink directory entry must survive');
-        self::assertSame($relativeTarget, readlink($link));
+        self::assertSame(realpath($target), realpath($link));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertSame($relativeTarget, readlink($link));
+        }
         self::assertSame($expectedHash, hash_file('sha256', $target), 'resolved target receives the download');
         self::assertSame($expectedHash, hash_file('sha256', $link));
         self::assertSame(0, ($fixture['getContentsCalls'])());
@@ -579,7 +585,10 @@ final class FilesAndBinaryTest extends TestCase
 
         clearstatcache(true, $link);
         self::assertTrue(is_link($link));
-        self::assertSame($relativeTarget, readlink($link));
+        self::assertSame(realpath($target), realpath($link));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertSame($relativeTarget, readlink($link));
+        }
         self::assertSame(self::syntheticStreamHash($uriSize), hash_file('sha256', $target));
         self::assertFalse($uriRaw->hasCachedBody());
 
@@ -599,8 +608,12 @@ final class FilesAndBinaryTest extends TestCase
         $danglingRaw = new RawResponse(new Response(200, [], Utils::streamFor('fresh-linked-bytes')));
         BinaryContent::fromResponse($danglingRaw)->saveTo($danglingLink);
         clearstatcache(true, $danglingLink);
+        clearstatcache(true, $danglingTarget);
         self::assertTrue(is_link($danglingLink));
-        self::assertSame($danglingRelative, readlink($danglingLink));
+        self::assertSame(realpath($danglingTarget), realpath($danglingLink));
+        if ('/' === \DIRECTORY_SEPARATOR) {
+            self::assertSame($danglingRelative, readlink($danglingLink));
+        }
         self::assertSame('fresh-linked-bytes', file_get_contents($danglingTarget));
 
         // Symlink loop fails cleanly with the original path in the exception message.
