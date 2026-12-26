@@ -1183,6 +1183,7 @@ final class FilesAndBinaryTest extends TestCase
 
         // Cached body write failure uses the original file_put_contents() fallback without suppressing warnings.
         $cachedWarnings = [];
+        $previousReporting = error_reporting(\E_ALL);
         set_error_handler(static function (int $severity, string $message) use (&$cachedWarnings): bool {
             if (0 !== (error_reporting() & $severity)) {
                 $cachedWarnings[] = $message;
@@ -1198,6 +1199,7 @@ final class FilesAndBinaryTest extends TestCase
             });
         } finally {
             restore_error_handler();
+            error_reporting($previousReporting);
         }
         self::assertInstanceOf(\RuntimeException::class, $cachedError);
         self::assertStringContainsString('Could not write', $cachedError->getMessage());
@@ -1242,6 +1244,7 @@ final class FilesAndBinaryTest extends TestCase
 
         // Warnings triggered during contents() evaluation on the fallback path are not suppressed by @.
         $warnings = [];
+        $previousReporting = error_reporting(\E_ALL);
         set_error_handler(static function (int $severity, string $message) use (&$warnings): bool {
             if (0 !== (error_reporting() & $severity)) {
                 $warnings[] = $message;
@@ -1261,6 +1264,7 @@ final class FilesAndBinaryTest extends TestCase
             BinaryContent::fromResponse($warnRaw)->saveTo($warnTarget);
         } finally {
             restore_error_handler();
+            error_reporting($previousReporting);
         }
         self::assertSame(['non-seekable stream warning'], $warnings);
         self::assertSame('warned-bytes', file_get_contents($warnTarget));
