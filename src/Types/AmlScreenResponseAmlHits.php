@@ -73,7 +73,10 @@ final class AmlScreenResponseAmlHits extends BaseModel
      */
     public readonly ?array $properties;
 
-    /** Name of the related close associate through which the entity was matched, when the hit is an RCA. */
+    /**
+     * The name of the relative or close associate (RCA) through whom the listed person matched. Empty when
+     * the listed person matched directly.
+     */
     public readonly ?string $rcaName;
 
     /**
