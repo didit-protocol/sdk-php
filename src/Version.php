@@ -9,7 +9,7 @@ namespace Didit;
  */
 final class Version
 {
-    public const VERSION = '2.85.0'; // x-release-please-version
+    public const VERSION = '2.86.0'; // x-release-please-version
 
     private function __construct()
     {
