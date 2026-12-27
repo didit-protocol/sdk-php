@@ -70,14 +70,25 @@ final class ContractTest extends TestCase
         }
         $accountOperations = 0;
         $paths = self::json('account.json')['paths'] ?? [];
+        $overlay = self::json('overlay.json')['operations'] ?? [];
         self::assertIsArray($paths);
-        foreach ($paths as $item) {
+        self::assertIsArray($overlay);
+        foreach ($paths as $path => $item) {
             self::assertIsArray($item);
-            $accountOperations += \count(array_intersect(array_keys($item), self::HTTP_METHODS));
+            foreach (array_intersect_key($item, array_flip(self::HTTP_METHODS)) as $httpMethod => $operation) {
+                self::assertIsArray($operation);
+                $naming = $operation['x-didit-sdk'] ?? $overlay['account ' . strtoupper($httpMethod) . ' ' . $path] ?? null;
+                self::assertIsArray($naming);
+                // Only the public sign-in operations are left out of a server SDK.
+                if (false === ($naming['server'] ?? null) && 'public' === ($naming['auth'] ?? null)) {
+                    continue;
+                }
+                ++$accountOperations;
+            }
         }
 
         self::assertGreaterThan(0, $verification);
-        self::assertSame($accountOperations, $account, 'every account.json operation is a server operation');
+        self::assertSame($accountOperations, $account, 'every account.json operation that is not public is a server operation');
         self::assertCount($verification + $account + self::deprecatedCount(), self::sdkMethods(), 'one method per server operation, plus deprecated ones');
     }
 
