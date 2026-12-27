@@ -59,7 +59,10 @@ final class AMLScreeningHits extends BaseModel
      */
     public readonly ?array $features;
 
-    /** RCA name if applicable. */
+    /**
+     * The name of the relative or close associate (RCA) through whom the listed person matched. Empty when
+     * the listed person matched directly.
+     */
     public readonly ?string $rcaName;
 
     /** Date when match was last seen. */
