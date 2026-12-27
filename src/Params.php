@@ -2301,6 +2301,9 @@ namespace Didit;
  * @phpstan-type PricingKybRegistryParams array{
  *     if_none_match?: string,
  * }
+ * @phpstan-type PricingPhoneLookupParams array{
+ *     if_none_match?: string,
+ * }
  * @phpstan-type PricingPhoneVerificationParams array{
  *     if_none_match?: string,
  * }

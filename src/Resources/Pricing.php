@@ -21,6 +21,7 @@ use Didit\Types;
  * @phpstan-import-type PricingBankVerificationCoverageParams from Params
  * @phpstan-import-type PricingIdVerificationMethodsParams from Params
  * @phpstan-import-type PricingKybRegistryParams from Params
+ * @phpstan-import-type PricingPhoneLookupParams from Params
  * @phpstan-import-type PricingPhoneVerificationParams from Params
  * @phpstan-import-type PricingPriceBookParams from Params
  */
@@ -187,6 +188,31 @@ final class Pricing extends BaseResource
         ), [], $params, $options);
 
         return JsonResponse::fromResponse($response);
+    }
+
+    /**
+     * Get phone lookup prices (public, unauthenticated).
+     *
+     * Returns the list price of a phone lookup (`POST /v3/phone/risk/`), the same in every country. Use it
+     * to quote phone lookups before you integrate, or to show their prices in your own product.
+     *
+     * `GET /v3/organization/phone-lookup-pricing/`
+     *
+     * @param PricingPhoneLookupParams $params
+     *
+     * @throws DiditException
+     * @throws \InvalidArgumentException when a path parameter is empty, "." or "..", or a parameter value cannot be encoded
+     */
+    public function phoneLookup(array $params = [], ?RequestOptions $options = null): Types\PhoneLookupPricing
+    {
+        $response = $this->requester->request(new Operation(
+            method: 'GET',
+            path: '/v3/organization/phone-lookup-pricing/',
+            auth: 'none',
+            headers: ['if_none_match' => 'If-None-Match'],
+        ), [], $params, $options);
+
+        return Types\PhoneLookupPricing::fromResponse($response);
     }
 
     /**
