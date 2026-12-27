@@ -14,7 +14,10 @@ use Didit\Core\Hydrate;
  */
 final class AMLScreeningHitsWarningMatches extends BaseModel
 {
-    /** Name of the warning list publisher. */
+    /**
+     * Publication name for Mexico SAT Article 69 (No localizados and Firmes) and Article 69-B (Listado
+     * completo). Otherwise, the publisher’s name.
+     */
     public readonly ?string $listName;
 
     /** Name matched in the warning list. */
