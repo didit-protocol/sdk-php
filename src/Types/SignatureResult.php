@@ -36,9 +36,9 @@ final class SignatureResult extends BaseModel
     public readonly ?string $verdict;
 
     /**
-     * `simple` (default), `aes` or `qes` (Qualified electronic signature, QES, an add-on: a qualified
-     * trust service provider issues the signer a qualified certificate and signs after the signer enters
-     * the code it texts them).
+     * `simple` (default), `aes` or `qes` (Qualified electronic signature, QES, not available yet: a
+     * qualified trust service provider issues the signer a qualified certificate and signs after the
+     * signer enters the code it texts them).
      *
      * Known values: {@see SignatureResultLevel}.
      */
