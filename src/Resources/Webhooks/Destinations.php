@@ -261,8 +261,9 @@ final class Destinations extends BaseResource
      * Send a past delivery again, for example after your endpoint was down. Didit takes the stored
      * payload, sets a fresh `timestamp`, signs it again with the destination's current `secret_shared_key`
      * (`X-Signature`, `X-Signature-V2`, `X-Signature-Simple` and `X-Timestamp`) and posts it to the
-     * delivery's `request_url`, even if the destination's URL has changed since or the destination is
-     * disabled. `event_id` and the rest of the payload are unchanged, so deduplicate on `event_id`.
+     * destination's current URL, which can differ from the original delivery's `request_url`. A disabled
+     * destination still receives it. `event_id` and the rest of the payload are unchanged, so deduplicate
+     * on `event_id`.
      *
      * `POST /v3/webhook/destinations/{destination_uuid}/deliveries/{delivery_uuid}/resend/`
      *
