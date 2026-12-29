@@ -93,6 +93,12 @@ final class SessionDecisionKeyPeopleChecksSubmittedParties extends BaseModel
     public readonly ?string $kycSessionId;
 
     /**
+     * Number of the child KYC session inside your application, the one the Console shows as `S-...`.
+     * `null` when the party has no KYC session.
+     */
+    public readonly ?int $kycSessionNumber;
+
+    /**
      * Lifecycle status of the child KYC session. `null` when no child KYC session exists.
      *
      * Known values: {@see SessionDecisionKeyPeopleChecksSubmittedPartiesKycSessionStatus}.
@@ -116,11 +122,11 @@ final class SessionDecisionKeyPeopleChecksSubmittedParties extends BaseModel
 
     /**
      * Why the link cannot be extended, or `null` when it can. `link_finished`: the verification is
-     * finished, in review or declined. `link_deleted`: the KYC session was deleted, or the party has none
-     * (a company, or a person who needs no verification). `link_unavailable`: the session was imported
-     * from another provider. `bank_attempts_exhausted`: the person left at the bank step and has no
-     * attempts left; resubmit that step. `bank_disconnect_pending`: the bank connection is still closing;
-     * try again later.
+     * finished, in review or declined, or the person refused the biometric check. `link_deleted`: the KYC
+     * session was deleted, or the party has none (a company, or a person who needs no verification).
+     * `link_unavailable`: the session was imported from another provider. `bank_attempts_exhausted`: the
+     * person left at the bank step and has no attempts left; resubmit that step.
+     * `bank_disconnect_pending`: the bank connection is still closing; try again later.
      *
      * Known values: {@see SessionDecisionKeyPeopleChecksSubmittedPartiesCannotExtendReason}.
      */
@@ -190,6 +196,7 @@ final class SessionDecisionKeyPeopleChecksSubmittedParties extends BaseModel
         $this->requiresVerification = Hydrate::bool($data['requires_verification'] ?? null);
         $this->roles = Hydrate::list($data['roles'] ?? null, static fn (mixed $v) => Hydrate::model($v, SessionDecisionKeyPeopleChecksSubmittedPartiesRoles::class));
         $this->kycSessionId = Hydrate::string($data['kyc_session_id'] ?? null);
+        $this->kycSessionNumber = Hydrate::int($data['kyc_session_number'] ?? null);
         $this->kycSessionStatus = Hydrate::string($data['kyc_session_status'] ?? null);
         $this->kycSessionUrl = Hydrate::string($data['kyc_session_url'] ?? null);
         $this->kycSessionExpiresAt = Hydrate::dateTime($data['kyc_session_expires_at'] ?? null);
