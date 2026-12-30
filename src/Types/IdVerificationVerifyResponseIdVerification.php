@@ -137,7 +137,7 @@ final class IdVerificationVerifyResponseIdVerification extends BaseModel
      * are not, or `parents_names` when they were read as a single text, plus the matching
      * `*_document_number` when it is printed, and
      * `legal_representative_name`/`legal_representative_document_number` for a minor's legal
-     * representative. A key is absent when the document does not print it.
+     * representative.
      *
      * @var array<string, mixed>|null
      */

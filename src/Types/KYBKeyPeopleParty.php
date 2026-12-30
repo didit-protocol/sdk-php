@@ -104,7 +104,11 @@ final class KYBKeyPeopleParty extends BaseModel
     /** The child KYC session was deleted, so it can never settle. */
     public readonly ?bool $kycSessionDeleted;
 
-    /** Child KYB session (company parties). */
+    /**
+     * Child KYB session (company parties). Also `null` for an owner company beyond the workflow's
+     * `kyb_corporate_max_levels`: it is not checked, and the declaring company gets a
+     * `KYB_OWNER_LEVEL_LIMIT` warning that sends it to review.
+     */
     public readonly ?string $kybSubSessionId;
 
     /**

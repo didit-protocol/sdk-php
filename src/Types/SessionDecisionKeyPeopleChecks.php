@@ -60,7 +60,15 @@ final class SessionDecisionKeyPeopleChecks extends BaseModel
      */
     public readonly ?SessionDecisionKeyPeopleChecksListedCompanyDeclaration $listedCompanyDeclaration;
 
-    /** @var list<array<string, mixed>>|null */
+    /**
+     * Key People warnings, each with `feature`, `risk`, `log_type`, `short_description`,
+     * `long_description`, `additional_data` and `node_id`. `risk` `KYB_OWNER_LEVEL_LIMIT` means an owner
+     * company was not checked because it is beyond the workflow's `kyb_corporate_max_levels` (in
+     * `additional_data.max_levels`): the company that declared it goes to `In Review`, unless another
+     * result declines it, and so do the companies above it while it is in review.
+     *
+     * @var list<array<string, mixed>>|null
+     */
     public readonly ?array $warnings;
 
     /**
