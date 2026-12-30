@@ -53,7 +53,8 @@ final class SessionDecision extends BaseModel
      * Overall lifecycle status of the session, the rolled-up workflow result. Terminal values are
      * `Approved`, `Declined`, `In Review`, `Expired`, `Kyc Expired`, and `Abandoned`; `Not Started`, `In
      * Progress`, `Awaiting User`, and `Resubmitted` indicate the session is still moving through the
-     * workflow.
+     * workflow. `Approved` and `Declined` can still change: a reviewer or [Update Session
+     * Status](/sessions-api/update-status) can return either to `In Review`.
      *
      * Known values: {@see SessionDecisionStatus}.
      */

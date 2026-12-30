@@ -21,6 +21,24 @@ final class SessionDecisionKeyPeopleChecks extends BaseModel
     /** The `node_id` field. */
     public readonly ?string $nodeId;
 
+    /**
+     * Ownership percentage below which a person declared as a UBO isn't asked to verify for that role, as
+     * set for this step in the workflow version the session used. A person whose stated ownership is lower
+     * keeps the UBO role and is still listed. When no ownership is stated, the threshold exempts nobody.
+     * It doesn't apply to companies. Later workflow edits do not change it. `0` exempts nobody. `null`
+     * when the workflow version or the step can't be determined.
+     */
+    public readonly ?int $kybUboOwnershipThreshold;
+
+    /**
+     * Ownership percentage below which a person declared as a shareholder isn't asked to verify for that
+     * role, as set for this step in the workflow version the session used. A person whose stated ownership
+     * is lower keeps the shareholder role and is still listed. When no ownership is stated, the threshold
+     * exempts nobody. It doesn't apply to companies. Later workflow edits do not change it. `0` exempts
+     * nobody. `null` when the workflow version or the step can't be determined.
+     */
+    public readonly ?int $kybShareholderOwnershipThreshold;
+
     /** Parties discovered via the registry check. */
     public readonly ?SessionDecisionKeyPeopleChecksRegistry $registry;
 
@@ -53,6 +71,8 @@ final class SessionDecisionKeyPeopleChecks extends BaseModel
         parent::__construct($data);
         $this->status = Hydrate::string($data['status'] ?? null);
         $this->nodeId = Hydrate::string($data['node_id'] ?? null);
+        $this->kybUboOwnershipThreshold = Hydrate::int($data['kyb_ubo_ownership_threshold'] ?? null);
+        $this->kybShareholderOwnershipThreshold = Hydrate::int($data['kyb_shareholder_ownership_threshold'] ?? null);
         $this->registry = Hydrate::model($data['registry'] ?? null, SessionDecisionKeyPeopleChecksRegistry::class);
         $this->submitted = Hydrate::model($data['submitted'] ?? null, SessionDecisionKeyPeopleChecksSubmitted::class);
         $this->uboKycSummary = Hydrate::model($data['ubo_kyc_summary'] ?? null, SessionDecisionKeyPeopleChecksUboKycSummary::class);
