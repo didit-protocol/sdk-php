@@ -102,7 +102,11 @@ final class SessionDecisionKeyPeopleChecksSubmittedParties extends BaseModel
     /** The `kyc_session_url` field. */
     public readonly ?string $kycSessionUrl;
 
-    /** Child KYB sub-session id for corporate parties requiring verification. `null` otherwise. */
+    /**
+     * Child KYB sub-session id for corporate parties requiring verification. `null` otherwise. Also `null`
+     * for an owner company beyond the workflow's `kyb_corporate_max_levels`: it is not checked, and the
+     * declaring company gets a `KYB_OWNER_LEVEL_LIMIT` warning that sends it to review.
+     */
     public readonly ?string $kybSubSessionId;
 
     /**
