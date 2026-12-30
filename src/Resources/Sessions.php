@@ -187,12 +187,13 @@ final class Sessions extends BaseResource
     }
 
     /**
-     * Approve, decline, or request resubmission for a verification session.
+     * Approve, decline, resubmit, or return a verification session to review.
      *
-     * Manually override the final decision of a KYC or KYB verification session. Set `new_status` to
-     * `Approved` or `Declined` to record a manual decision, or to `Resubmitted` to clear specific
-     * verification steps and let the user redo them through the same verification URL. The endpoint
-     * accepts both user (KYC) and business (KYB) session IDs.
+     * Manually override the decision of a KYC or KYB verification session. Set `new_status` to `Approved`
+     * or `Declined` to record a manual decision, or to `Resubmitted` to clear specific verification steps
+     * and let the user redo them through the same verification URL. Set it to `In Review` to return an
+     * `Approved` or `Declined` session to review. The endpoint accepts both user (KYC) and business (KYB)
+     * session IDs.
      *
      * `PATCH /v3/session/{sessionId}/update-status/`
      *
