@@ -61,13 +61,24 @@ final class SessionDecisionPoaVerifications extends BaseModel
     public readonly ?string $issuer;
 
     /**
-     * Document issue date (`YYYY-MM-DD`). When a utility bill, bank statement, or other POA document omits
-     * an explicit issuance date, falls back in order to the billing/service/statement period end date (or
-     * the commencement/effective date on a lease, rental, or insurance agreement), the first day of the
-     * billing/reference month (`YYYY-MM-01`), or (for utility bills only) a conservative estimate 30 days
-     * before the payment due date.
+     * Document issue date (`YYYY-MM-DD`). The issue date when the document shows one (on a utility bill
+     * only when it is labelled as one), otherwise its labelled print or generation date (any document
+     * type). When a utility bill or bank statement shows both a print date and the end of its billing or
+     * statement period, the older of the two is used.
      */
     public readonly ?string $issueDate;
+
+    /**
+     * Which date `issue_date` was taken from: `issue` (issue date; on a utility bill only a labelled one),
+     * `print` (labelled print or generation date), `billing_period_end` (end of the billing, service or
+     * statement period, or the commencement/effective date of an agreement), `reference_month` (first day
+     * of the billing or reference month) or `due_date` (30 days before the payment due date, utility bills
+     * only). `null` when there is no usable date (a billing date more than 7 days in the future is not
+     * used), on records saved before the source was stored, and after a reviewer changes the date.
+     *
+     * Known values: {@see SessionDecisionPoaVerificationsIssueDateSource}.
+     */
+    public readonly ?string $issueDateSource;
 
     /** Expiration date of the document, if available. */
     public readonly ?string $expirationDate;
@@ -169,6 +180,7 @@ final class SessionDecisionPoaVerifications extends BaseModel
         $this->documentMetadata = Hydrate::model($data['document_metadata'] ?? null, SessionDecisionPoaVerificationsDocumentMetadata::class);
         $this->issuer = Hydrate::string($data['issuer'] ?? null);
         $this->issueDate = Hydrate::string($data['issue_date'] ?? null);
+        $this->issueDateSource = Hydrate::string($data['issue_date_source'] ?? null);
         $this->expirationDate = Hydrate::string($data['expiration_date'] ?? null);
         $this->poaAddress = Hydrate::string($data['poa_address'] ?? null);
         $this->poaFormattedAddress = Hydrate::string($data['poa_formatted_address'] ?? null);

@@ -27,7 +27,14 @@ final class SessionDecisionPoaVerificationsWarnings extends BaseModel
     /** The `risk` field. */
     public readonly ?string $risk;
 
-    /** @var array<string, mixed>|null */
+    /**
+     * Extra context for some risks. `POA_DOCUMENT_EXPIRED` includes `expiration_reason`
+     * (`printed_expiration` or `age_window`), `document_type`, `document_subtype` and `issue_date`,
+     * `issue_date_source` when it is known, plus `expiration_date` on the `printed_expiration` path or
+     * `max_age_months` on the `age_window` path. `null` for most risks.
+     *
+     * @var array<string, mixed>|null
+     */
     public readonly ?array $additionalData;
 
     /** The `log_type` field. */
