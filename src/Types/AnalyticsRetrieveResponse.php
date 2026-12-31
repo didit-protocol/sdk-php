@@ -26,6 +26,18 @@ final class AnalyticsRetrieveResponse extends BaseModel
     public readonly ?ApplicationAnalyticsRequestBreakdown $requestBreakdown;
 
     /**
+     * Standalone API calls in the selected date range, grouped by service (for example, `ID_VERIFICATION`
+     * or `FACE_MATCH`). Status totals already include these calls. The workflow funnel counts only
+     * workflow sessions. Standalone Phone API calls are excluded. A country filter keeps the breakdown for
+     * that country. A workflow filter or a range with no matching calls returns `{}`. The summary includes
+     * this field. Only the `kyc_sessions_volume`, `kyc_conversion_rate` and `kyc_verification_funnel`
+     * widgets include it.
+     *
+     * @var array<string, ApplicationAnalyticsStandaloneApiStatsValue>|null
+     */
+    public readonly ?array $standaloneApiStats;
+
+    /**
      * Daily points for the period of the same length right before `start_date`.
      *
      * @var list<ApplicationAnalyticsDataPoint>|null
@@ -137,6 +149,7 @@ final class AnalyticsRetrieveResponse extends BaseModel
         parent::__construct($data);
         $this->dataPoints = Hydrate::list($data['data_points'] ?? null, static fn (mixed $v) => Hydrate::model($v, ApplicationAnalyticsDataPoint::class));
         $this->requestBreakdown = Hydrate::model($data['request_breakdown'] ?? null, ApplicationAnalyticsRequestBreakdown::class);
+        $this->standaloneApiStats = Hydrate::map($data['standalone_api_stats'] ?? null, static fn (mixed $v) => Hydrate::model($v, ApplicationAnalyticsStandaloneApiStatsValue::class));
         $this->previousDataPoints = Hydrate::list($data['previous_data_points'] ?? null, static fn (mixed $v) => Hydrate::model($v, ApplicationAnalyticsDataPoint::class));
         $this->previousRequestBreakdown = Hydrate::model($data['previous_request_breakdown'] ?? null, ApplicationAnalyticsRequestBreakdown::class);
         $this->conversionRate = Hydrate::float($data['conversion_rate'] ?? null);
