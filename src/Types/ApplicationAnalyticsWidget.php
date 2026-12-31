@@ -41,6 +41,44 @@ final class ApplicationAnalyticsWidget extends BaseModel
     /** Status totals for the range. The previous-period breakdown carries at least the required fields. */
     public readonly ?ApplicationAnalyticsRequestBreakdown $requestBreakdown;
 
+    /**
+     * Standalone API calls in the selected date range, grouped by service (for example, `ID_VERIFICATION`
+     * or `FACE_MATCH`). Status totals already include these calls. The workflow funnel counts only
+     * workflow sessions. Standalone Phone API calls are excluded. A country filter keeps the breakdown for
+     * that country. A workflow filter or a range with no matching calls returns `{}`. The summary includes
+     * this field. Only the `kyc_sessions_volume`, `kyc_conversion_rate` and `kyc_verification_funnel`
+     * widgets include it.
+     *
+     * @var array<string, ApplicationAnalyticsStandaloneApiStatsValue>|null
+     */
+    public readonly ?array $standaloneApiStats;
+
+    /** `verification_funnel` widget: sessions created in the range. */
+    public readonly ?int $created;
+
+    /**
+     * `verification_funnel` widget: `created` minus the sessions that are `Not Started` or `Expired`.
+     * Includes standalone API calls, which have no link to open.
+     */
+    public readonly ?int $started;
+
+    /**
+     * `verification_funnel` widget: sessions that reached a result (`Approved`, `Kyc Expired`, `Declined`
+     * or `In Review`).
+     */
+    public readonly ?int $submitted;
+
+    /** `verification_funnel` widget: sessions `Approved` or `Kyc Expired`. */
+    public readonly ?int $approved;
+
+    /**
+     * `verification_funnel` widget: workflow step with the highest drop rate, for example `LIVENESS`. A
+     * step's drop rate is the sessions that stopped right before it, as a percentage of all sessions that
+     * entered a workflow, rounded to one decimal. When steps tie after rounding, the first by name is
+     * returned. `null` when there is no workflow data or every rate rounds to 0.
+     */
+    public readonly ?string $largestDropStep;
+
     /** @var list<ApplicationAnalyticsDataPoint>|null */
     public readonly ?array $previousDataPoints;
 
@@ -142,6 +180,12 @@ final class ApplicationAnalyticsWidget extends BaseModel
         $this->groupingMode = Hydrate::string($data['grouping_mode'] ?? null);
         $this->dataPoints = Hydrate::list($data['data_points'] ?? null, static fn (mixed $v) => Hydrate::model($v, ApplicationAnalyticsDataPoint::class));
         $this->requestBreakdown = Hydrate::model($data['request_breakdown'] ?? null, ApplicationAnalyticsRequestBreakdown::class);
+        $this->standaloneApiStats = Hydrate::map($data['standalone_api_stats'] ?? null, static fn (mixed $v) => Hydrate::model($v, ApplicationAnalyticsStandaloneApiStatsValue::class));
+        $this->created = Hydrate::int($data['created'] ?? null);
+        $this->started = Hydrate::int($data['started'] ?? null);
+        $this->submitted = Hydrate::int($data['submitted'] ?? null);
+        $this->approved = Hydrate::int($data['approved'] ?? null);
+        $this->largestDropStep = Hydrate::string($data['largest_drop_step'] ?? null);
         $this->previousDataPoints = Hydrate::list($data['previous_data_points'] ?? null, static fn (mixed $v) => Hydrate::model($v, ApplicationAnalyticsDataPoint::class));
         $this->previousRequestBreakdown = Hydrate::model($data['previous_request_breakdown'] ?? null, ApplicationAnalyticsRequestBreakdown::class);
         $this->conversionRate = Hydrate::float($data['conversion_rate'] ?? null);

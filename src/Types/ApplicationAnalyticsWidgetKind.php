@@ -17,6 +17,8 @@ final class ApplicationAnalyticsWidgetKind
 
     public const WORKFLOW_FUNNEL = 'workflow_funnel';
 
+    public const VERIFICATION_FUNNEL = 'verification_funnel';
+
     public const AVERAGE_VERIFICATION_TIME = 'average_verification_time';
 
     public const COUNTRY_DISTRIBUTION = 'country_distribution';
