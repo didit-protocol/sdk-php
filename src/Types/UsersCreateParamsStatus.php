@@ -7,7 +7,9 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * Initial lifecycle status. Defaults to `ACTIVE`.
+ * Initial lifecycle status. Defaults to `ACTIVE`. `BLOCKED` also adds the `vendor_data` to the system
+ * blocklist, as a later change to `BLOCKED` does, so new sessions for it are refused. It can't be
+ * combined with `send_verification_link: true`.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
