@@ -169,7 +169,9 @@ final class Authentication
     /**
      * The issuer's public signing keys, cached as their `Cache-Control` allows.
      *
-     * @throws ConfigurationException|ApiStatusException|ApiConnectionException
+     * @throws ConfigurationException
+     * @throws ApiStatusException
+     * @throws ApiConnectionException
      */
     public function jwks(): JsonWebKeySet
     {
@@ -208,7 +210,9 @@ final class Authentication
      * token that carries one.
      *
      * @throws TokenVerificationException when the token is not valid
-     * @throws ConfigurationException|ApiStatusException|ApiConnectionException
+     * @throws ConfigurationException
+     * @throws ApiStatusException
+     * @throws ApiConnectionException
      */
     public function verifyIdToken(string $token, ?string $nonce, string $audience): IdTokenClaims
     {
@@ -235,7 +239,8 @@ final class Authentication
      * @param string $redirectUri the exact `redirect_uri` the sign-in started with
      *
      * @throws ApiStatusException on a non-2xx answer (`400 {"error": "invalid_grant"}` and others)
-     * @throws ApiConnectionException|ConfigurationException
+     * @throws ApiConnectionException
+     * @throws ConfigurationException
      */
     public function exchangeCode(string $code, string $codeVerifier, string $redirectUri): TokenSet
     {
@@ -263,7 +268,8 @@ final class Authentication
      * and is safe to retry after `Retry-After`.
      *
      * @throws ApiStatusException on a non-2xx answer (`400 {"error": "invalid_grant"}` and others)
-     * @throws ApiConnectionException|ConfigurationException
+     * @throws ApiConnectionException
+     * @throws ConfigurationException
      */
     public function refresh(string $refreshToken): TokenSet
     {
@@ -298,7 +304,8 @@ final class Authentication
      * stops working and its access tokens fail {@see self::getSession()} at
      * once. Tokens verified offline stay valid until they expire.
      *
-     * @throws ApiStatusException|ApiConnectionException
+     * @throws ApiStatusException
+     * @throws ApiConnectionException
      */
     public function revokeSession(string $accessToken): NoContent
     {
@@ -321,7 +328,8 @@ final class Authentication
      * @param string|null $returnTo where the person returns; must be one of the application's redirect URIs.
      *                              The issuer currently answers 400 without it, so pass it.
      *
-     * @throws ApiStatusException|ApiConnectionException
+     * @throws ApiStatusException
+     * @throws ApiConnectionException
      */
     public function createStepUp(string $accessToken, string $action, ?string $amount = null, ?string $currency = null, ?string $returnTo = null): StepUp
     {
@@ -438,7 +446,8 @@ final class Authentication
      *
      * @param string $challenge the pending agent request secret (not the WebAuthn challenge); never log it
      *
-     * @throws ApiStatusException|ApiConnectionException
+     * @throws ApiStatusException
+     * @throws ApiConnectionException
      */
     public function createAgentApprovalOptions(string $accessToken, string $challenge): AgentApprovalOptions
     {

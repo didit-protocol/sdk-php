@@ -650,7 +650,7 @@ final class AlertWebhookTest extends TestCase
             if (\is_array($value) && !array_is_list($value)) {
                 ksort($value, \SORT_STRING);
 
-                return array_map($sort, $value);
+                return \array_map($sort, $value);
             }
 
             return $value;
@@ -698,7 +698,7 @@ final class AlertWebhookTest extends TestCase
             ksort($value, \SORT_STRING);
         }
 
-        return array_map(self::sortKeys(...), $value);
+        return \array_map(self::sortKeys(...), $value);
     }
 
     /**

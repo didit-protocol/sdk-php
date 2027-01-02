@@ -383,7 +383,7 @@ final class Webhook
             $value = get_object_vars($value);
         }
         if (\is_array($value)) {
-            return array_map(self::toArrays(...), $value);
+            return \array_map(self::toArrays(...), $value);
         }
 
         return $value;

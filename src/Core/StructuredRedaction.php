@@ -49,7 +49,7 @@ final class StructuredRedaction
         foreach ($response->getHeaders() as $name => $values) {
             $clean = self::nameHasSecret((string) $name, $secrets)
                 ? $clean->withoutHeader((string) $name)
-                : $clean->withHeader((string) $name, array_map(static fn (string $value): string => self::text($value, $secrets), $values));
+                : $clean->withHeader((string) $name, \array_map(static fn (string $value): string => self::text($value, $secrets), $values));
         }
 
         return $clean
@@ -125,7 +125,7 @@ final class StructuredRedaction
             return self::text($value, $secrets);
         }
         if (\is_array($value)) {
-            return array_map(static fn (mixed $item): mixed => self::value($item, $secrets), $value);
+            return \array_map(static fn (mixed $item): mixed => self::value($item, $secrets), $value);
         }
         if ($value instanceof \stdClass) {
             $props = get_object_vars($value);
