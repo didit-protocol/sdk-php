@@ -7,8 +7,9 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * `live` - the network answers silent checks for production traffic. `test` - it answers only while it
- * approves production use, for the verified test numbers of a registration.
+ * Silent verification is not available yet, so neither value means a check runs today. `live` - the
+ * network is listed as approved. `test` - it is listed as still under approval. Verified test numbers
+ * cannot run a check either.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

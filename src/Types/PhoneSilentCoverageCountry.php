@@ -18,13 +18,13 @@ final class PhoneSilentCoverageCountry extends BaseModel
     public readonly ?string $country;
 
     /**
-     * `true` when the SIM check also runs over Wi-Fi, so a device without mobile data can still complete
-     * it.
+     * `true` when the country is listed for checks over Wi-Fi. No check runs today, over Wi-Fi or mobile
+     * data.
      */
     public readonly ?bool $wifi;
 
     /**
-     * The mobile networks in this country that can run a silent check.
+     * The mobile networks listed for silent verification in this country.
      *
      * @var list<PhoneSilentCoverageNetwork>|null
      */

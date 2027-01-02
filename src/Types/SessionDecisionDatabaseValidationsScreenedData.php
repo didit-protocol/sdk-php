@@ -10,8 +10,10 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * The input data used for validation. Fields vary by country, see the Database Validation docs
- * (`/core-technology/database-validation/overview`) for country-specific formats.
+ * Data reported for the check. Fields vary by country, see the Database Validation docs
+ * (`/core-technology/database-validation/overview`) for country-specific formats. For Dutch driving
+ * licences, `screened_data.national_id` may include the validated BSN in the response. Didit sends
+ * neither the licence BSN nor the card key to the Netherlands residential check (`nld_residential`).
  */
 final class SessionDecisionDatabaseValidationsScreenedData extends BaseModel
 {
@@ -26,9 +28,19 @@ final class SessionDecisionDatabaseValidationsScreenedData extends BaseModel
 
     /**
      * Chile: RUT, DOM: Cédula (11 digits), ECU: Cédula (10 digits), ESP: DNI/NIE, MEX: CURP (18 chars),
-     * PER: DNI (8 digits), URY: CI.
+     * PER: DNI (8 digits), URY: CI. For Dutch driving licences, this field is subject to the same BSN
+     * checks as `screened_data.national_id` if present.
      */
     public readonly ?string $personalNumber;
+
+    /**
+     * National identification number. For Dutch driving licences, this is the validated nine-digit BSN
+     * with leading zeros preserved. The same rules as `id_verifications[].personal_number` apply,
+     * including a registered front/back pair with matching licence numbers for captured licences. Didit
+     * omits the key if the BSN is unavailable or the value no longer matches the verified BSN for the
+     * licence used at the time of the check. Neither the card key nor the document number is a fallback.
+     */
+    public readonly ?string $nationalId;
 
     /** ARG: DNI, BOL: CI, COL: Cédula, GTM: DPI, HND: DNI, PAN: Cédula, PRY: CI, SLV: DUI, VEN: Cédula. */
     public readonly ?string $documentNumber;
@@ -52,6 +64,7 @@ final class SessionDecisionDatabaseValidationsScreenedData extends BaseModel
         $this->firstName = Hydrate::string($data['first_name'] ?? null);
         $this->taxNumber = Hydrate::string($data['tax_number'] ?? null);
         $this->personalNumber = Hydrate::string($data['personal_number'] ?? null);
+        $this->nationalId = Hydrate::string($data['national_id'] ?? null);
         $this->documentNumber = Hydrate::string($data['document_number'] ?? null);
         $this->dateOfBirth = Hydrate::string($data['date_of_birth'] ?? null);
         $this->documentType = Hydrate::string($data['document_type'] ?? null);

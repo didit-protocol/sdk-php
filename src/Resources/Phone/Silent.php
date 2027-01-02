@@ -31,11 +31,11 @@ final class Silent extends BaseResource
     }
 
     /**
-     * List where silent verification runs.
+     * List silent verification coverage (not available yet).
      *
-     * Where silent verification runs: every country where at least one mobile network can run the check,
-     * and per country the networks that can. Read this instead of hardcoding a list, because coverage
-     * grows as networks approve the feature.
+     * **Not available yet.** No country or mobile network runs silent verification for live traffic, and
+     * phone verifications use a one-time code. The countries this returns, networks marked `live`
+     * included, do not mean you can use it today.
      *
      * `GET /v3/phone/silent/coverage/`
      *
@@ -56,13 +56,11 @@ final class Silent extends BaseResource
     }
 
     /**
-     * Check silent eligibility before you start.
+     * Check silent eligibility (not available yet).
      *
-     * Whether a silent check can run for one number now, so you can decide whether to offer it before you
-     * start a verification. `eligible` is the answer and, when it is `false`, `reason` says why:
-     * `unsupported_network` (the number's mobile network cannot run the check), `not_mobile_data` (the
-     * device is not on mobile data) or `country_not_covered` (silent verification does not run in the
-     * number's country).
+     * **Not available yet.** No country or mobile network runs silent verification for live traffic, and
+     * phone verifications use a one-time code. Do not use this answer to decide what to offer your users
+     * until then.
      *
      * `POST /v3/phone/silent/eligibility/`
      *

@@ -7,9 +7,10 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * When `eligible` is `false`, why: `unsupported_network` - the number's mobile network cannot run the
- * check; `not_mobile_data` - the device is not on mobile data (send `ip_address` to have this
- * checked); `country_not_covered` - silent verification does not run in the number's country.
+ * When `eligible` is `false`, the first of these that applies: `country_not_covered` - the number's
+ * country is not listed; `not_mobile_data` - Didit does not know the `ip_address` you sent as mobile
+ * data, which does not prove the phone is on another connection; `unsupported_network` - the number's
+ * mobile network is unknown or not listed as `live`.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

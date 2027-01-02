@@ -60,7 +60,10 @@ final class SessionDecisionIdVerificationsMrz extends BaseModel
     /** The `final_hash` field. */
     public readonly ?string $finalHash;
 
-    /** The `personal_number` field. */
+    /**
+     * Personal number from the machine-readable zone. For Dutch driving licences this is an empty string
+     * (`""`). The machine-readable line contains a card key and supplies no personal number.
+     */
     public readonly ?string $personalNumber;
 
     /** @var list<string>|null */

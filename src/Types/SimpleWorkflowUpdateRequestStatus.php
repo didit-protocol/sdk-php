@@ -7,9 +7,9 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * Controls versioning. Omit to update the current version in place (drafts auto-publish). `published`
- * on an already-published version creates and returns a NEW version. `draft` is only valid while the
- * version is still a draft.
+ * Controls versioning. Omit to update the current version in place: a draft stays a draft until you
+ * send `published`. `published` on an already-published version creates and returns a NEW version.
+ * `draft` is only valid while the version is still a draft.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

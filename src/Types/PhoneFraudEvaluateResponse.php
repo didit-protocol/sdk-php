@@ -37,7 +37,8 @@ final class PhoneFraudEvaluateResponse extends BaseModel
     /**
      * When `decision` is `challenge`: the channels the verification may continue on, the
      * `challenge_channels` of your fraud settings or `silent`, `whatsapp` and `passkey` when you set none.
-     * Empty for any other decision.
+     * Empty for any other decision. `silent` can be listed, but silent verification is not available yet,
+     * so `silent` cannot deliver a verification.
      *
      * @var list<string>|null
      */

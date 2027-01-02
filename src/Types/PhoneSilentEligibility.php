@@ -14,13 +14,17 @@ use Didit\Core\Hydrate;
  */
 final class PhoneSilentEligibility extends BaseModel
 {
-    /** `true` when a silent check can run for this number now. */
+    /**
+     * `true` when the number matches the listed coverage. It does not mean a silent check can run: silent
+     * verification is not available yet.
+     */
     public readonly ?bool $eligible;
 
     /**
-     * When `eligible` is `false`, why: `unsupported_network` - the number's mobile network cannot run the
-     * check; `not_mobile_data` - the device is not on mobile data (send `ip_address` to have this
-     * checked); `country_not_covered` - silent verification does not run in the number's country.
+     * When `eligible` is `false`, the first of these that applies: `country_not_covered` - the number's
+     * country is not listed; `not_mobile_data` - Didit does not know the `ip_address` you sent as mobile
+     * data, which does not prove the phone is on another connection; `unsupported_network` - the number's
+     * mobile network is unknown or not listed as `live`.
      *
      * Known values: {@see PhoneSilentEligibilityReason}.
      */
@@ -33,8 +37,8 @@ final class PhoneSilentEligibility extends BaseModel
     public readonly ?string $country;
 
     /**
-     * `true` when the SIM check can run over Wi-Fi instead, so the device can complete it without mobile
-     * data.
+     * `true` when the number's country is listed for checks over Wi-Fi. No check runs today, over Wi-Fi or
+     * mobile data.
      */
     public readonly ?bool $wifiPossible;
 

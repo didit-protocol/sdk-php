@@ -18,8 +18,8 @@ final class PhoneNetworkDecision extends BaseModel
     public readonly ?string $name;
 
     /**
-     * Where this network stands: `submitted` - the request reached it; `in_review` - it is reviewing;
-     * `approved`; `rejected`.
+     * The decision recorded for this network: `submitted` - the request is recorded, with no answer yet;
+     * `in_review` - under review; `approved`; `rejected`.
      *
      * Known values: {@see PhoneNetworkDecisionStatus}.
      */
@@ -28,7 +28,10 @@ final class PhoneNetworkDecision extends BaseModel
     /** When the network decided, `null` until it has. */
     public readonly ?\DateTimeImmutable $decidedAt;
 
-    /** Why a network rejected it, `null` when it approved or has not decided. */
+    /**
+     * The reason recorded with the decision, usually for a rejection; `null` when none was recorded. Read
+     * `status` for the decision.
+     */
     public readonly ?string $reason;
 
     /**

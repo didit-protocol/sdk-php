@@ -36,8 +36,9 @@ final class Imports extends BaseResource
      * Create an asynchronous import job for historical User Verification sessions, Business Verification
      * sessions, transaction monitoring records, or workflow custom status rules. Set `source=provider` to
      * migrate from another provider: `GET /v3/session/imports/providers/` lists the providers and how each
-     * is read: with your read-only key, from the record IDs you upload in `file`, or from an export file
-     * in Didit's format.
+     * is read (`mode`): `api_list` with your read-only `credentials` and no file; `api_ids` with
+     * `credentials` and the record IDs uploaded in `file`, in a multipart request; `export_file` from an
+     * export in Didit's format, without credentials.
      *
      * `POST /v3/session/imports/`
      *
@@ -86,9 +87,12 @@ final class Imports extends BaseResource
     /**
      * Retrieve a verification import job.
      *
-     * Retrieve import progress counters and terminal status for one job. Poll until `status` is
-     * `COMPLETED` or `FAILED`; `failed_count` > 0 means some rows were rejected, list them via the errors
-     * endpoint.
+     * Retrieve import progress counters and the status of one job. Poll while `status` is `PENDING` or
+     * `PROCESSING`. `READY` is a finished dry run that wrote nothing: review it, then start it. With a
+     * provider's key, starting reads the provider again and can import records this dry run did not show
+     * or skipped. Handle `HELD`, `PAUSED` and `WAITING` separately, and stop on `COMPLETED`, `FAILED`,
+     * `DECLINED` or `CANCELLED`. After an undo, poll through `UNDOING` to `UNDONE`. `failed_count` > 0
+     * means some rows were rejected, list them via the errors endpoint.
      *
      * `GET /v3/session/imports/{importId}/`
      *
@@ -108,8 +112,12 @@ final class Imports extends BaseResource
     /**
      * List verification import row errors.
      *
-     * List row-level errors for a verification import job, ordered by `row_number`. Use this endpoint to
-     * produce a corrected retry file containing only failed rows.
+     * List row-level errors for a verification import job, ordered by `row_number`. For a record file,
+     * match the errors by `row_number` (the CSV record number, where the header is 1, or the NDJSON line
+     * number) and check `external_id` when there is one. For a migration read with a provider's key, match
+     * by the provider's ID in `external_id`: `row_number` follows the order in which Didit read the
+     * records, after a recognized header, blank IDs and duplicates are removed from an uploaded list of
+     * IDs. Import the corrected rows in a new job.
      *
      * `GET /v3/session/imports/{importId}/errors/`
      *
@@ -178,9 +186,11 @@ final class Imports extends BaseResource
     /**
      * Start a dry run.
      *
-     * Start an import whose dry run finished (`READY`): the same job imports for real, with the status
-     * mapping and face templates choice as sent now. A file or API job runs the checks again over the
-     * whole file first.
+     * Start an import whose dry run finished (`READY`): the same job imports for real. For a migration
+     * read with a provider's key, Start reads the provider again. With `api_list`, new records can be
+     * imported. Changed records, even ones skipped in the dry run, can be imported with the choices in
+     * effect at Start. If only the rows you reviewed may be imported, do not start the provider job: Start
+     * ignores an uploaded file.
      *
      * `POST /v3/session/imports/{importId}/start/`
      *
@@ -265,10 +275,12 @@ final class Imports extends BaseResource
     /**
      * Retry a migration.
      *
-     * Supply read-only provider credentials again when retrying an API migration. Didit erases credentials
-     * when a job ends. Retrying a failed Sumsub migration with the original app token keeps the same job
-     * ID and continues its preview or import from the saved position (a legacy Sumsub dry run that hit
-     * Didit's legacy importer pagination limit resets and restarts in windowed mode on the same job ID).
+     * Retry a provider migration. Only a migration read with a provider's key uses `credentials`: send the
+     * read-only credentials again, because Didit erases them when a job ends. For an export file, upload
+     * the export again without credentials. Retrying a failed Sumsub migration with the original app token
+     * keeps the same job ID and continues its preview or import from the saved position (a legacy Sumsub
+     * dry run that hit Didit's legacy importer pagination limit resets and restarts in windowed mode on
+     * the same job ID).
      *
      * `POST /v3/session/imports/{importId}/retry/`
      *
@@ -364,7 +376,8 @@ final class Imports extends BaseResource
      * `PROCESSING` or `WAITING` and whose lane has a limit; one request can be pending per job.
      * `requested_records` is not sent: it is computed from the job's dry run or check pass as what the
      * import still has to write beyond what it may write now (one month of the lane when no pass counted
-     * the file). An approval lets that job finish and does not change the organization's monthly limit.
+     * the file). An approval adds an estimated number of records to that job only and does not change the
+     * organization's monthly limit: the job can wait again if that does not cover everything.
      *
      * `POST /v3/session/imports/{importId}/request-limit/`
      *
@@ -390,12 +403,10 @@ final class Imports extends BaseResource
     /**
      * Undo an import.
      *
-     * Delete what an import created. Every verification (User Verification, Business Verification) and
-     * transaction the job created is deleted with its images and videos, its face templates, and the
-     * blocklist entries the job added, exactly as `DELETE /v3/session/{sessionId}/delete/` deletes a
-     * session. Records that were already in Didit, and the workflow status rules an import changed, are
-     * not affected. The records you undo are given back to the month's import limit. Deletion cannot be
-     * reversed.
+     * Delete the eligible records an import created. [Read what undo can delete or
+     * change](/sessions-api/import-verifications#undo-an-import) first. Deletion cannot be reversed, and
+     * importing again does not bring back work added since the import, such as review decisions, comments,
+     * case links and list entries.
      *
      * `POST /v3/session/imports/{importId}/undo/`
      *

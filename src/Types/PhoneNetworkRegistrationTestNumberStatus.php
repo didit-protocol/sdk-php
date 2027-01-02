@@ -7,8 +7,9 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * `code_sent` - Didit sent it a code, which makes it a verified test number once checked; `verified` -
- * it answers the feature under test access.
+ * `code_sent` - Didit sent it a code; in a sandbox application the send is simulated. Check the code
+ * next: the registration lists the number as `verified` once that check answers `Approved`. A verified
+ * test number cannot run a silent check.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

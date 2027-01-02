@@ -272,7 +272,10 @@ final class SessionDecisionIdVerifications extends BaseModel
     /**
      * Snapshot of the data extracted from the document that the person was shown to review, kept next to
      * the confirmed values so you can compare what was read with what the person confirmed. `null` when
-     * the person was not asked to review.
+     * the person was not asked to review. For Dutch driving licences, `extracted_data.personal_number`
+     * retains the original validated BSN from the printed back, or `null` if the read is missing, invalid
+     * or lacks a registered pair of sides with matching licence numbers. Later corrections to
+     * `personal_number` leave this snapshot unchanged.
      *
      * @var array<string, mixed>|null
      */

@@ -35,7 +35,9 @@ final class SessionsUpdateDataResponse extends BaseModel
 
     /**
      * Personal / national identification number where the document carries one (e.g. Spanish DNI on a
-     * passport).
+     * passport). For Dutch driving licences, the current validated nine-digit BSN with leading zeros
+     * preserved, or `null`. A correction leaves the original `extracted_data.personal_number` in the
+     * session decision unchanged.
      */
     public readonly ?string $personalNumber;
 

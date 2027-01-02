@@ -32,7 +32,8 @@ final class PhoneFraudUpdateResponse extends BaseModel
     public readonly ?\DateTimeImmutable $updatedAt;
 
     /**
-     * The fraud-resistant channels now used.
+     * The fraud-resistant channels now used. `silent` can be listed, but silent verification is not
+     * available yet, so `silent` cannot deliver a verification.
      *
      * @var list<string>|null
      */
