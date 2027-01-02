@@ -242,7 +242,7 @@ final class LoggingTest extends TestCase
      */
     private function messages(): array
     {
-        return array_values(array_map(static fn (array $record): string => $record['message'], $this->records->getArrayCopy()));
+        return array_values(\array_map(static fn (array $record): string => $record['message'], $this->records->getArrayCopy()));
     }
 
     /**

@@ -333,7 +333,7 @@ final class ContractTest extends TestCase
 
     private static function sdkName(string $resource, string $method): string
     {
-        return implode('.', array_map(self::camel(...), explode('.', $resource))) . '.' . self::camel($method);
+        return implode('.', \array_map(self::camel(...), explode('.', $resource))) . '.' . self::camel($method);
     }
 
     /**
@@ -343,7 +343,7 @@ final class ContractTest extends TestCase
     {
         $words = preg_split('/[^A-Za-z0-9]+/', $name, -1, \PREG_SPLIT_NO_EMPTY);
         self::assertIsArray($words);
-        $pascal = implode('', array_map(static fn (string $word): string => ucfirst($word), $words));
+        $pascal = implode('', \array_map(static fn (string $word): string => ucfirst($word), $words));
         if ('' === $pascal) {
             return $pascal;
         }
