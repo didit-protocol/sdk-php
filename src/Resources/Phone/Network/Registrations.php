@@ -61,10 +61,10 @@ final class Registrations extends BaseResource
     /**
      * Ask the networks to approve a network feature.
      *
-     * Ask the mobile networks to approve a network feature for one country, so your application can use it
-     * for production traffic there: `feature` (`silent_verification`, `sim_swap` or
-     * `number_verification`), `country`, `use_case`, `company_name` and the `website` where the flow runs,
-     * plus optionally the `networks` to ask, a `purpose` shown to them and your expected `monthly_volume`.
+     * Submit a request for the mobile networks to approve a network feature in one country: `feature`
+     * (`silent_verification`, which is not available yet, `sim_swap` or `number_verification`), `country`,
+     * `use_case`, `company_name` and the `website` where the flow runs, plus optionally the `networks` to
+     * ask, a `purpose` shown to them and your expected `monthly_volume`.
      *
      * `POST /v3/phone/network/registrations/`
      *
@@ -89,8 +89,8 @@ final class Registrations extends BaseResource
      *
      * Track one feature approval, network by network: the feature, country and use case you submitted, the
      * overall `status`, each mobile network's decision (`status`, `decided_at` and, when it rejected the
-     * request, `reason`), `live_at` once the feature is live for you in the country, and the
-     * `test_numbers` that answer it while `test_access` is `on`.
+     * request, `reason`), `live_at` (when the first approval was recorded), `test_access` and the
+     * registration's `test_numbers`.
      *
      * `GET /v3/phone/network/registrations/{registration_id}/`
      *

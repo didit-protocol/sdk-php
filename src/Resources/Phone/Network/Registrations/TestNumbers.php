@@ -24,8 +24,8 @@ final class TestNumbers extends BaseResource
     /**
      * Add a test number while the networks review.
      *
-     * Add a number you hold as a test number while the networks review a registration, so you can try the
-     * feature before it is approved: send it in E.164 (`phone_number`).
+     * Add a number you hold as a test number while the networks review a registration: send it in E.164
+     * (`phone_number`).
      *
      * `POST /v3/phone/network/registrations/{registration_id}/test-numbers/`
      *
@@ -52,8 +52,8 @@ final class TestNumbers extends BaseResource
     /**
      * Remove a test number.
      *
-     * Remove a test number from a registration: it is deleted at once, the feature stops answering for it,
-     * and the number can be added again while test access is on.
+     * Remove a test number from a registration: it is deleted at once, and the number can be added again
+     * while test access is on.
      *
      * `DELETE /v3/phone/network/registrations/{registration_id}/test-numbers/{phone_number}/`
      *

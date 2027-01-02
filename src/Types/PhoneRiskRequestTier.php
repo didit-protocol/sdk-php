@@ -10,9 +10,9 @@ namespace Didit\Types;
  * Lookup tier. `basic` ($0.006) reports line type, current carrier, porting status, country and
  * validity. It identifies the original carrier and flags temporary numbers when that information is
  * available. `risk` ($0.04, the default) adds the `phone_intelligence` block: the 0-100 risk score,
- * reachability and network intelligence. `social` ($0.05) adds the `phone_social` block instead. An
- * invalid number, or a fixed line where only mobile is allowed, is answered without a paid lookup and
- * is not billed.
+ * reachability and network intelligence. For social profiles, send `enable_social: true` with `risk`.
+ * An invalid number, or a fixed line where only mobile is allowed, is answered without a paid lookup
+ * and is not billed.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
@@ -21,8 +21,6 @@ final class PhoneRiskRequestTier
     public const BASIC = 'basic';
 
     public const RISK = 'risk';
-
-    public const SOCIAL = 'social';
 
     private function __construct()
     {

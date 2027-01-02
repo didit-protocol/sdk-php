@@ -73,7 +73,7 @@ final class BankVerificationResult extends BaseModel
     /** The evaluated account. `null` until an account is evaluated. */
     public readonly ?BankVerificationResultAccount $account;
 
-    /** How the account holder compared with the verified identity. `null` until an account is evaluated. */
+    /** How the account compared with the session's reference name. `null` until an account is evaluated. */
     public readonly ?BankVerificationResultOwnership $ownership;
 
     /** The financial data the step read. Only bank sign-in reads it. */

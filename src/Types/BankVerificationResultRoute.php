@@ -20,7 +20,7 @@ final class BankVerificationResultRoute extends BaseModel
     /** Known values: {@see BankVerificationResultRouteCredentialSource}. */
     public readonly ?string $credentialSource;
 
-    /** Whether Didit's own route stood in for a marketplace provider that could not connect. */
+    /** True when a native route was selected in place of a named provider. */
     public readonly ?bool $isFallback;
 
     /** The marketplace connection used, for `byok`. */

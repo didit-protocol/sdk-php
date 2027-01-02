@@ -25,6 +25,16 @@ final class AMLScreening extends BaseModel
      */
     public readonly ?string $status;
 
+    /**
+     * For saved standalone checks, read this field in `aml_screenings[]`. Workflows and older checks
+     * without a recorded request setting omit it. `not_requested` means news was disabled (default).
+     * `completed` means the search finished, even with no news hits. `pending` means unfinished and never
+     * indicates clearance. `not_performed` means news was unavailable and the search did not run.
+     *
+     * Known values: {@see AMLScreeningAdverseMediaStatus}.
+     */
+    public readonly ?string $adverseMediaStatus;
+
     /** Total number of matches found. */
     public readonly ?int $totalHits;
 
@@ -85,6 +95,7 @@ final class AMLScreening extends BaseModel
         parent::__construct($data);
         $this->nodeId = Hydrate::string($data['node_id'] ?? null);
         $this->status = Hydrate::string($data['status'] ?? null);
+        $this->adverseMediaStatus = Hydrate::string($data['adverse_media_status'] ?? null);
         $this->totalHits = Hydrate::int($data['total_hits'] ?? null);
         $this->entityType = Hydrate::string($data['entity_type'] ?? null);
         $this->hits = Hydrate::list($data['hits'] ?? null, static fn (mixed $v) => Hydrate::model($v, AMLScreeningHits::class));

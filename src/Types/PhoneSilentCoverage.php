@@ -10,13 +10,13 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * Where silent verification runs: one entry per country, and per country the mobile networks that can
- * run the check.
+ * Listed coverage of silent verification, which is not available yet: one entry per country with its
+ * mobile networks.
  */
 final class PhoneSilentCoverage extends BaseModel
 {
     /**
-     * One entry per country where silent verification runs.
+     * One entry per country listed for silent verification.
      *
      * @var list<PhoneSilentCoverageCountry>|null
      */

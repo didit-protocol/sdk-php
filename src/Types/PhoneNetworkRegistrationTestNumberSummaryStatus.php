@@ -7,7 +7,9 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * `code_sent` until the code Didit sent is checked, then `verified`.
+ * `code_sent` until the check of its code answers `Approved`, then `verified`. A correct code that is
+ * declined leaves it `code_sent`. In a sandbox application `verified` is simulated and does not show
+ * that anyone holds the number.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

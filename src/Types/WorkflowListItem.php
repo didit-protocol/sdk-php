@@ -63,8 +63,8 @@ final class WorkflowListItem extends BaseModel
     public readonly ?bool $isSimpleWorkflow;
 
     /**
-     * True when this version is a `draft` (drafts are editable in place; published versions are immutable
-     * in the Console).
+     * True when this version is a `draft` (the advanced editor changes a workflow through a draft; a
+     * published version can still be updated in place, from the simple editor or the API).
      */
     public readonly ?bool $isEditable;
 
@@ -90,7 +90,7 @@ final class WorkflowListItem extends BaseModel
      */
     public readonly ?string $status;
 
-    /** True when any version in this `workflow_id` group is currently a draft. */
+    /** True when this `workflow_id` group has an open draft. */
     public readonly ?bool $hasDraft;
 
     /**

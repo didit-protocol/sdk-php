@@ -7,8 +7,8 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * `on` - the registration is under review, so the feature answers for its test numbers, with `test:
- * true` in the answer.
+ * `on` - a network has still to decide, so the registration accepts test numbers. It does not run
+ * silent checks.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
