@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.90.0](https://github.com/didit-protocol/sdk-php/compare/v2.89.0...v2.90.0) (2027-01-02)
+
+
+### API changes that can break typed code
+
+* **spec:** `phone.assess_risk()` (`POST /v3/phone/risk/`): request body `tier`: enum value `social` removed ([36d2fc7](https://github.com/didit-protocol/sdk-php/commit/36d2fc7c34512dc3747d51460af89932c1a002fb))
+* **spec:** `sessions.import_shared()` (`POST /v3/session/import-shared/`): response `id_verifications[].personal_number`: can now be null ([36d2fc7](https://github.com/didit-protocol/sdk-php/commit/36d2fc7c34512dc3747d51460af89932c1a002fb))
+* **spec:** `sessions.retrieve_decision()` (`GET /v3/session/{sessionId}/decision/`): response `id_verifications[].personal_number`: can now be null ([36d2fc7](https://github.com/didit-protocol/sdk-php/commit/36d2fc7c34512dc3747d51460af89932c1a002fb))
+
+
+### Features
+
+* **spec:** sync API spec 2027-01-02 ([36d2fc7](https://github.com/didit-protocol/sdk-php/commit/36d2fc7c34512dc3747d51460af89932c1a002fb))
+
 ## [2.89.0](https://github.com/didit-protocol/sdk-php/compare/v2.88.0...v2.89.0) (2026-12-31)
 
 
