@@ -108,11 +108,10 @@ final class PhoneRiskResponsePhone extends BaseModel
 
     /**
      * Social footprint of the phone number: the online platforms it is registered on. Returned when a
-     * requested social check completes. Request it with `tier: "social"` on a Phone Risk lookup, or with
-     * `enable_social: true` on a risk-tier lookup or Phone Verification check. Every count may be null
-     * when no data was returned for it. `profiles_registered: 0` means the platforms were checked and the
-     * phone number was found on none of them - a valid, billable answer and a common synthetic-identity
-     * signal.
+     * requested social check completes. Request it with `enable_social: true` on a risk-tier Phone Risk
+     * lookup or a Phone Verification check. Every count may be null when no data was returned for it.
+     * `profiles_registered: 0` means the platforms were checked and the phone number was found on none of
+     * them - a valid, billable answer and a common synthetic-identity signal.
      */
     public readonly ?PhoneSocialFootprint $phoneSocial;
 

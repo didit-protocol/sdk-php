@@ -51,7 +51,9 @@ final class WorkflowDetail extends BaseModel
     public readonly ?int $version;
 
     /**
-     * Draft versions are editable; published versions are immutable and used for new sessions.
+     * New sessions using the stable `workflow_id` select the latest published version. Drafts are
+     * editable. An update without `status` changes a published version in place, and its open sessions can
+     * see the edit.
      *
      * Known values: {@see WorkflowDetailStatus}.
      */
@@ -136,9 +138,10 @@ final class WorkflowDetail extends BaseModel
     public readonly ?WorkflowDetailSignatureAvailability $signatureAvailability;
 
     /**
-     * Whether a simple KYC or KYB workflow runs Bank verification. It runs after the contact steps (and
-     * Location verification) and before database validation, AML and IP analysis. Bank verification is not
-     * generally available yet: turning it on is refused wherever it is not enabled.
+     * Whether a simple KYC or KYB workflow runs Bank verification. Every account can include it; live
+     * coverage depends on the country and the method. It runs after the contact steps and before IP
+     * analysis. In KYC it also runs after Location verification and before database validation and AML. In
+     * KYB, company AML runs earlier. These positions apply to the steps the workflow turns on.
      */
     public readonly ?bool $isBankVerificationEnabled;
 

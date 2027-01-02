@@ -7,8 +7,8 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * Where this network stands: `submitted` - the request reached it; `in_review` - it is reviewing;
- * `approved`; `rejected`.
+ * The decision recorded for this network: `submitted` - the request is recorded, with no answer yet;
+ * `in_review` - under review; `approved`; `rejected`.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

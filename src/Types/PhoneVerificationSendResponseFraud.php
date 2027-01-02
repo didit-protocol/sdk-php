@@ -29,7 +29,8 @@ final class PhoneVerificationSendResponseFraud extends BaseModel
     public readonly ?string $challengeSource;
 
     /**
-     * The channels it may use, when challenged.
+     * The channels it may use, when challenged. `silent` can be listed, but silent verification is not
+     * available yet, so `silent` cannot deliver a verification.
      *
      * @var list<string>|null
      */

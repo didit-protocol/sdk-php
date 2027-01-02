@@ -22,6 +22,18 @@ final class AmlScreenResponseAml extends BaseModel
      */
     public readonly ?string $status;
 
+    /**
+     * `not_requested` means news was disabled (default). `completed` means the search finished, even with
+     * no news hits. `pending` means unfinished and never indicates clearance. `not_performed` means news
+     * was unavailable and the search did not run. If a saved search finishes later, Didit sends
+     * `data.updated`. A search can also stay `pending`, and then no `data.updated` follows for it: do not
+     * wait without a limit, keep the check uncleared, then review it yourself or send a new request, which
+     * runs and bills a new screening. `status.updated` does not mean the news search finished.
+     *
+     * Known values: {@see AmlScreenResponseAmlAdverseMediaStatus}.
+     */
+    public readonly ?string $adverseMediaStatus;
+
     /** Number of entries in `hits`. */
     public readonly ?int $totalHits;
 
@@ -62,6 +74,7 @@ final class AmlScreenResponseAml extends BaseModel
     {
         parent::__construct($data);
         $this->status = Hydrate::string($data['status'] ?? null);
+        $this->adverseMediaStatus = Hydrate::string($data['adverse_media_status'] ?? null);
         $this->totalHits = Hydrate::int($data['total_hits'] ?? null);
         $this->entityType = Hydrate::string($data['entity_type'] ?? null);
         $this->hits = Hydrate::list($data['hits'] ?? null, static fn (mixed $v) => Hydrate::model($v, AmlScreenResponseAmlHits::class));

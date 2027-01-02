@@ -31,8 +31,10 @@ final class PhoneNetworkRegistration extends BaseModel
     public readonly ?string $useCase;
 
     /**
-     * `submitted` - sent to the networks; `in_review` - they are reviewing; `approved` - every network
-     * approved; `partly_approved` - some approved and some rejected; `rejected` - none approved.
+     * `submitted` - the request is recorded, with no answer yet; `in_review` - under review, with no
+     * approval yet; `approved` - every network approved; `partly_approved` - at least one approved, and
+     * the others rejected it or have not decided; `rejected` - every network rejected. An approval is a
+     * recorded decision and does not mean the feature is active.
      *
      * Known values: {@see PhoneNetworkRegistrationStatus}.
      */
@@ -45,12 +47,16 @@ final class PhoneNetworkRegistration extends BaseModel
      */
     public readonly ?array $networks;
 
-    /** When the feature went live for you in the country, `null` until it has. */
+    /**
+     * When the first network approval was recorded, `null` until then. It does not mean the feature is
+     * active.
+     */
     public readonly ?\DateTimeImmutable $liveAt;
 
     /**
-     * `on` while the networks review: the feature answers for your verified test numbers, marked `test:
-     * true`. `off` once the registration is approved or rejected.
+     * `on` while a network has still to decide: the registration accepts test numbers. `off` once every
+     * network has approved or rejected the request. It does not run silent checks, for verified test
+     * numbers either.
      *
      * Known values: {@see PhoneNetworkRegistrationTestAccess}.
      */

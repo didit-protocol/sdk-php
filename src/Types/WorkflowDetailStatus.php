@@ -7,7 +7,9 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * Draft versions are editable; published versions are immutable and used for new sessions.
+ * New sessions using the stable `workflow_id` select the latest published version. Drafts are
+ * editable. An update without `status` changes a published version in place, and its open sessions can
+ * see the edit.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

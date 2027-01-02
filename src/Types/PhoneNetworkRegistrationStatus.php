@@ -7,8 +7,10 @@ declare(strict_types=1);
 namespace Didit\Types;
 
 /**
- * `submitted` - sent to the networks; `in_review` - they are reviewing; `approved` - every network
- * approved; `partly_approved` - some approved and some rejected; `rejected` - none approved.
+ * `submitted` - the request is recorded, with no answer yet; `in_review` - under review, with no
+ * approval yet; `approved` - every network approved; `partly_approved` - at least one approved, and
+ * the others rejected it or have not decided; `rejected` - every network rejected. An approval is a
+ * recorded decision and does not mean the feature is active.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */

@@ -21,12 +21,10 @@ use Didit\Types;
 final class Registrations extends BaseResource
 {
     /**
-     * Submit a country for carrier approval of silent verification.
+     * Register a country for silent verification (not available yet).
      *
-     * Submit a country for carrier approval of silent verification, so silent checks run for your
-     * application's production traffic there: `country`, the `use_case` it runs in, your `company_name`
-     * and the `website` where the flow runs. Optionally name the `networks` to ask, your expected
-     * `monthly_volume` and links to `flow_screenshots`.
+     * **Not available yet.** No country or mobile network runs silent verification for live traffic, and
+     * phone verifications use a one-time code. Submitting a registration does not turn it on.
      *
      * `POST /v3/phone/silent/registrations/`
      *
@@ -47,11 +45,10 @@ final class Registrations extends BaseResource
     }
 
     /**
-     * Track a carrier approval, network by network.
+     * Track a silent verification registration (not available yet).
      *
-     * Track a carrier approval, network by network: the registration's `status`, each mobile network's
-     * decision (`status`, `decided_at` and, when it rejected the request, `reason`), and `live_at` once
-     * silent verification is live for you in the country.
+     * **Not available yet.** No country or mobile network runs silent verification for live traffic, and
+     * phone verifications use a one-time code. A registration does not turn it on.
      *
      * `GET /v3/phone/silent/registrations/{registration_id}/`
      *

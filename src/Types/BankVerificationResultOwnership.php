@@ -10,7 +10,7 @@ use Didit\Core\BaseModel;
 use Didit\Core\Hydrate;
 
 /**
- * How the account holder compared with the verified identity. `null` until an account is evaluated.
+ * How the account compared with the session's reference name. `null` until an account is evaluated.
  */
 final class BankVerificationResultOwnership extends BaseModel
 {

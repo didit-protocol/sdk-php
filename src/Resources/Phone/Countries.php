@@ -25,10 +25,11 @@ final class Countries extends BaseResource
      *
      * Update channel settings for multiple countries, the SMS route (`Route A` or `Route B`) and the
      * routing objective (`price`, `balanced` or `conversion`). The `sms`, `voice`, `whatsapp` and `silent`
-     * switches apply to delivery for the whole country. Didit checks each `closed_channels` entry on the
-     * initial send and every fallback hop. The entry blocks its channel when `signals.device_platform`
-     * matches a listed platform (`web`, `ios`, or `android`). Both `ipados` and `tvos` match `ios`. Omit
-     * `platforms` or pass `[]` to block the channel for every send.
+     * switches apply to delivery for the whole country. Silent verification is not available yet, so the
+     * `silent` switch cannot turn on a silent check. Switched off, it still closes the channel: [moving a
+     * verification](/standalone-apis/phone-verifications-next) to `silent` answers `400
+     * channel_not_allowed`. Didit checks each `closed_channels` entry on the initial send and every
+     * fallback hop.
      *
      * `PATCH /v3/phone/countries/`
      *

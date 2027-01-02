@@ -28,9 +28,10 @@ final class PhoneSettingsVerification extends BaseModel
 
     /**
      * The order a send that names no channel follows, and the order [moving to the next
-     * channel](/standalone-apis/phone-verifications-next) walks. Until you save your own, it is `silent`,
-     * `whatsapp`, `sms`, except for numbers in Uzbekistan (+998), where Telegram goes before WhatsApp:
-     * `silent`, `telegram`, `whatsapp`, `sms`.
+     * channel](/standalone-apis/phone-verifications-next) walks. Silent verification is not available yet,
+     * so a first send skips `silent`: keep a channel that carries a code, such as `whatsapp` or `sms`, in
+     * the order. Moving to the next channel can still select `silent` and answer with `channel: silent`,
+     * but no silent check runs: name a code channel in `channel` instead.
      *
      * @var list<string>|null
      */

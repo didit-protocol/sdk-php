@@ -85,8 +85,8 @@ final class Phone extends BaseResource
     /**
      * Risk-score a phone number.
      *
-     * Look up a phone number without sending an OTP, at one of three tiers chosen with `tier`. The
-     * endpoint creates an API session and returns its id as `request_id`.
+     * Look up a phone number without sending an OTP, at one of two tiers chosen with `tier`. The endpoint
+     * creates an API session and returns its id as `request_id`.
      *
      * `POST /v3/phone/risk/`
      *

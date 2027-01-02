@@ -17,7 +17,11 @@ final class SessionDecisionDecisionTraceActor extends BaseModel
     /** The `user` field. */
     public readonly ?string $user;
 
-    /** The `actor_type` field. */
+    /**
+     * Who set the status: `CONSOLE_USER` (a teammate in the Console), `API_KEY` (a call with your API
+     * key), `SYSTEM` (no person or key on record) or `investigator` (a decision taken through an
+     * Investigator report).
+     */
     public readonly ?string $actorType;
 
     /**

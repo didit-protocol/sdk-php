@@ -18,8 +18,9 @@ final class PhoneNetworkRegistrationTestNumber extends BaseModel
     public readonly ?string $phoneNumber;
 
     /**
-     * `code_sent` - Didit sent it a code, which makes it a verified test number once checked; `verified` -
-     * it answers the feature under test access.
+     * `code_sent` - Didit sent it a code; in a sandbox application the send is simulated. Check the code
+     * next: the registration lists the number as `verified` once that check answers `Approved`. A verified
+     * test number cannot run a silent check.
      *
      * Known values: {@see PhoneNetworkRegistrationTestNumberStatus}.
      */
@@ -32,8 +33,8 @@ final class PhoneNetworkRegistrationTestNumber extends BaseModel
     public readonly ?string $verificationId;
 
     /**
-     * `on` - the registration is under review, so the feature answers for its test numbers, with `test:
-     * true` in the answer.
+     * `on` - a network has still to decide, so the registration accepts test numbers. It does not run
+     * silent checks.
      *
      * Known values: {@see PhoneNetworkRegistrationTestNumberTestAccess}.
      */

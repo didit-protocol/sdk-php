@@ -10,10 +10,9 @@ namespace Didit\Types;
  * `one_time` (default) reads the data once: when the read completes the connection ends itself and
  * reads `status: revoked` with `status_reason: collection_complete`, and its data stays readable until
  * `consent.retain_until`. `ongoing` keeps access open until the consent ends or someone stops it. With
- * a preselected bank that cannot keep access open for the requested segment, you get `400
- * ongoing_access_not_available` with `field: institution_id`. Choose a bank that supports that
- * segment, or request `access: one_time` without `consent_days` and with `allow_one_time_fallback`
- * omitted or `false`.
+ * real banks, `one_time` is open in the United Kingdom and the European Economic Area only: the United
+ * States offers `ongoing` only, so the advice below to request `access: one_time` does not apply
+ * there.
  *
  * Known values. The API may add values: compare with these constants and keep a default branch.
  */
