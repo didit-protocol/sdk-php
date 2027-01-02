@@ -81,7 +81,7 @@ final class FilesAndBinaryTest extends TestCase
 
     public function testUploadFromBytes(): void
     {
-        $bytes = implode('', array_map('chr', range(0, 255)));
+        $bytes = implode('', \array_map('chr', range(0, 255)));
         $this->support->http->queueJson(200, self::OK);
 
         $this->support->client()->faceMatch->compare([
@@ -1362,7 +1362,7 @@ final class FilesAndBinaryTest extends TestCase
         int $totalBytes,
         ?int $failAfterReads = null,
     ): array {
-        $pattern = implode('', array_map('chr', range(0, 255)));
+        $pattern = implode('', \array_map('chr', range(0, 255)));
 
         $stream = new class($totalBytes, $failAfterReads, $pattern) implements StreamInterface {
             private int $offset = 0;
@@ -1507,7 +1507,7 @@ final class FilesAndBinaryTest extends TestCase
 
     private static function syntheticStreamHash(int $totalBytes): string
     {
-        $pattern = implode('', array_map('chr', range(0, 255)));
+        $pattern = implode('', \array_map('chr', range(0, 255)));
         $block = str_repeat($pattern, 256); // 64 KiB
         $ctx = hash_init('sha256');
         $remaining = $totalBytes;

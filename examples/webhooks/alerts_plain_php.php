@@ -41,7 +41,7 @@ function respondToAlert(int $status, array $body, array $headers = []): never
     }
     header('Content-Type: application/json');
     echo json_encode($body, \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR);
-    exit;
+    exit();
 }
 
 /**

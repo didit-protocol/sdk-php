@@ -477,7 +477,7 @@ final class PaginationTest extends TestCase
             'count' => 5,
             'next' => $next,
             'previous' => $previous,
-            'results' => array_map(static fn (string $id): array => ['session_id' => $id], $ids),
+            'results' => \array_map(static fn (string $id): array => ['session_id' => $id], $ids),
         ] + $extra;
     }
 
@@ -488,7 +488,7 @@ final class PaginationTest extends TestCase
      */
     private static function ids(array $sessions): array
     {
-        return array_values(array_map(static fn (SessionsListResponseResults $s): ?string => $s->sessionId, $sessions));
+        return array_values(\array_map(static fn (SessionsListResponseResults $s): ?string => $s->sessionId, $sessions));
     }
 
     /**
@@ -496,7 +496,7 @@ final class PaginationTest extends TestCase
      */
     private function uris(): array
     {
-        return array_map(static fn ($request): string => (string) $request->getUri(), $this->support->http->requests);
+        return \array_map(static fn ($request): string => (string) $request->getUri(), $this->support->http->requests);
     }
 
     /**

@@ -82,7 +82,7 @@ class ApiStatusException extends DiditException
                 }
             }
         }
-        $forms = array_map('strval', array_keys($forms));
+        $forms = \array_map('strval', array_keys($forms));
         usort($forms, static fn (string $a, string $b): int => \strlen($b) <=> \strlen($a));
         foreach ($forms as $form) {
             $message = str_replace($form, '[redacted]', $message);
